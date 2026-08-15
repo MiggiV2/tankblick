@@ -22,13 +22,16 @@ import de.mymiggi.tankblick.domain.Age
 import kotlinx.coroutines.delay
 
 /**
- * How old the numbers on screen are, plus the attribution the CC BY licence
- * requires wherever the data is shown.
+ * The attribution the CC BY licence requires wherever the data is shown, and
+ * on the detail screen the age of that one station's prices.
+ *
+ * The lists do not pass an age: theirs sits in the top bar, where it does not
+ * scroll away. See [de.mymiggi.tankblick.ui.TankblickTopBar].
  */
 @Composable
 fun DataFooter(
-    lastUpdatedAt: Long?,
     modifier: Modifier = Modifier,
+    lastUpdatedAt: Long? = null,
     now: Long = rememberTickingClock(),
 ) {
     Column(

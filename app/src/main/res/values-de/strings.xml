@@ -98,6 +98,7 @@ Dein Standort verlässt das Gerät nur als Koordinatenpaar in einer Umkreissuche
 
     <!-- Freshness -->
     <string name="last_updated">Stand: %1$s</string>
+    <string name="last_updated_never">Noch nicht geladen</string>
     <string name="age_just_now">gerade eben</string>
     <plurals name="age_minutes">
         <item quantity="one">vor %1$d Minute</item>
@@ -118,6 +119,7 @@ Dein Standort verlässt das Gerät nur als Koordinatenpaar in einer Umkreissuche
     <string name="action_grant_permission">Standort freigeben</string>
     <string name="action_open_location_settings">Einstellungen öffnen</string>
     <string name="action_search_nearby">In der Nähe suchen</string>
+    <string name="action_refresh">Aktualisieren</string>
 
     <!-- Messages -->
     <string name="message_missing_api_key">Ohne API-Key kann Tankblick keine Preise abrufen.</string>

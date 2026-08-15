@@ -5,20 +5,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -90,7 +86,6 @@ fun TankblickApp(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScaffold(
     modifier: Modifier = Modifier,
@@ -100,21 +95,35 @@ private fun MainScaffold(
     val currentDestination = backStackEntry?.destination
     val isDetail = currentDestination?.hasRoute<DetailRoute>() == true
 
+    // Held here rather than inside the tabs because the top bar shows how old
+    // each list is and reloads it, and the bar outlives the tab switch.
+    val nearbyViewModel: NearbyViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val favoritesViewModel: FavoritesViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val nearbyUiState by nearbyViewModel.uiState.collectAsStateWithLifecycle()
+    val favoritesUiState by favoritesViewModel.uiState.collectAsStateWithLifecycle()
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                navigationIcon = {
-                    if (isDetail) {
-                        IconButton(onClick = { navController.navigateUp() }) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.action_back),
-                            )
-                        }
-                    }
+            TankblickTopBar(
+                refresh = when {
+                    currentDestination?.hasRoute<NearbyRoute>() == true -> RefreshAction(
+                        lastUpdatedAt = nearbyUiState.lastUpdatedAt,
+                        isRefreshing = nearbyUiState.isRefreshing,
+                        onRefresh = nearbyViewModel::refresh,
+                    )
+
+                    currentDestination?.hasRoute<FavoritesRoute>() == true -> RefreshAction(
+                        lastUpdatedAt = favoritesUiState.lastUpdatedAt,
+                        isRefreshing = favoritesUiState.isRefreshing,
+                        onRefresh = favoritesViewModel::refresh,
+                    )
+
+                    // Settings has no prices, and the detail screen carries the
+                    // age of its one station in its own footer.
+                    else -> null
                 },
+                onNavigateUp = if (isDetail) ({ navController.navigateUp() }) else null,
             )
         },
         bottomBar = {
@@ -150,10 +159,24 @@ private fun MainScaffold(
             modifier = Modifier.padding(innerPadding),
         ) {
             composable<NearbyRoute> {
-                NearbyTab(onStationClick = { navController.navigate(DetailRoute(it)) })
+                NearbyScreen(
+                    uiState = nearbyUiState,
+                    onRefresh = nearbyViewModel::refresh,
+                    onFuelTypeChange = nearbyViewModel::setFuelType,
+                    onSortModeChange = nearbyViewModel::setSortMode,
+                    onToggleFavorite = nearbyViewModel::toggleFavorite,
+                    onStationClick = { navController.navigate(DetailRoute(it)) },
+                    onDismissMessage = nearbyViewModel::dismissMessage,
+                )
             }
             composable<FavoritesRoute> {
-                FavoritesTab(onStationClick = { navController.navigate(DetailRoute(it)) })
+                FavoritesScreen(
+                    uiState = favoritesUiState,
+                    onRefresh = favoritesViewModel::refresh,
+                    onToggleFavorite = favoritesViewModel::toggleFavorite,
+                    onStationClick = { navController.navigate(DetailRoute(it)) },
+                    onDismissMessage = favoritesViewModel::dismissMessage,
+                )
             }
             composable<SettingsRoute> {
                 SettingsTab()
@@ -172,40 +195,6 @@ private fun NavHostController.switchTab(route: Any) {
         launchSingleTop = true
         restoreState = true
     }
-}
-
-@Composable
-private fun NearbyTab(
-    onStationClick: (String) -> Unit,
-    viewModel: NearbyViewModel = viewModel(factory = AppViewModelProvider.Factory),
-) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-    NearbyScreen(
-        uiState = uiState,
-        onRefresh = viewModel::refresh,
-        onFuelTypeChange = viewModel::setFuelType,
-        onSortModeChange = viewModel::setSortMode,
-        onToggleFavorite = viewModel::toggleFavorite,
-        onStationClick = onStationClick,
-        onDismissMessage = viewModel::dismissMessage,
-    )
-}
-
-@Composable
-private fun FavoritesTab(
-    onStationClick: (String) -> Unit,
-    viewModel: FavoritesViewModel = viewModel(factory = AppViewModelProvider.Factory),
-) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-    FavoritesScreen(
-        uiState = uiState,
-        onRefresh = viewModel::refresh,
-        onToggleFavorite = viewModel::toggleFavorite,
-        onStationClick = onStationClick,
-        onDismissMessage = viewModel::dismissMessage,
-    )
 }
 
 @Composable

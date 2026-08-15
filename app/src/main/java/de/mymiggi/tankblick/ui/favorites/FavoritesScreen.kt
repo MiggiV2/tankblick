@@ -66,7 +66,7 @@ fun FavoritesScreen(
                 HorizontalDivider()
             }
 
-            item { DataFooter(lastUpdatedAt = uiState.lastUpdatedAt) }
+            item { DataFooter() }
         }
     }
 }

@@ -42,6 +42,11 @@ E5, E10 und Diesel aus der [Tankerkönig-API](https://creativecommons.tankerkoen
 - **Offline-first:** Room-Cache, jeder Bildschirm zeigt das Alter seiner
   Daten, ein fehlgeschlagener Refresh leert den Cache nie, Preisverlauf wird
   beim Start nach 30 Tagen bereinigt.
+- **Neu laden:** Umkreissuche und Favoriten zeigen den Stand ihrer Preise in
+  der Titelleiste, daneben ein Refresh-Button. Der scrollt nicht weg und ist
+  auch mit Screenreader oder Schalter erreichbar, anders als die
+  Pull-to-refresh-Geste. Die Detailansicht nennt den Stand ihrer einen
+  Station weiterhin im Footer.
 - **Selbst auferlegtes Rate-Limiting:** 60 s zwischen Refreshes, 2 s Debounce
   für Detailabfragen, Radius auf 25 km gedeckelt. Die Wartezeit wird persistiert
   und übersteht einen App-Neustart.

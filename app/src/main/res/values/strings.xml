@@ -101,6 +101,7 @@
 
     <!-- Freshness -->
     <string name="last_updated">As of %1$s</string>
+    <string name="last_updated_never">Not loaded yet</string>
     <string name="age_just_now">just now</string>
     <plurals name="age_minutes">
         <item quantity="one">%1$d minute ago</item>
@@ -121,6 +122,7 @@
     <string name="action_grant_permission">Allow location</string>
     <string name="action_open_location_settings">Open settings</string>
     <string name="action_search_nearby">Search nearby</string>
+    <string name="action_refresh">Refresh</string>
 
     <!-- Messages -->
     <string name="message_missing_api_key">Without an API key Tankblick cannot fetch prices.</string>

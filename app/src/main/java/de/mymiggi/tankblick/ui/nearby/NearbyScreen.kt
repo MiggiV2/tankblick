@@ -107,7 +107,7 @@ fun NearbyScreen(
                 HorizontalDivider()
             }
 
-            item { DataFooter(lastUpdatedAt = uiState.lastUpdatedAt) }
+            item { DataFooter() }
         }
     }
 }
