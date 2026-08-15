@@ -1,0 +1,3 @@
+Neu: In der Titelleiste steht jetzt, wie alt die angezeigten Preise sind, und
+daneben ein Knopf zum Neuladen. Bisher ging das nur mit der unsichtbaren
+Wischgeste, und der Stand der Daten stand ganz unten unter der Liste.

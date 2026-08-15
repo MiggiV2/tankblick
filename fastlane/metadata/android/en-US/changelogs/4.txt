@@ -1,0 +1,3 @@
+New: the title bar now says how old the prices on screen are and carries a
+button to reload them. Until now that took the invisible pull gesture, and the
+age of the data sat at the very bottom below the list.
