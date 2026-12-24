@@ -113,6 +113,12 @@ oder eine selbst gebaute Version muss man das einmal freischalten:
    aktivieren.
 3. Unter *Launcher anpassen* Tankblick einblenden.
 
+Fehlt Tankblick danach trotzdem in der App-Liste des Autos, obwohl andere
+Apps außerhalb des Play Stores erscheinen, hat Android Auto die App noch
+nicht erfasst. Neustart und „Beenden erzwingen“ helfen dann nicht immer.
+Zuverlässig hilft, Tankblick neu zu installieren, während das Handy mit dem
+Auto verbunden ist.
+
 **Entfernungen zu den Favoriten** gelten für den Moment, in dem die Liste
 zuletzt aktualisiert wurde, und laufen während der Fahrt nicht mit. Das
 ist eine bewusste Folge der Datensparsamkeit: Tankblick fragt die Position nur
