@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.mymiggi.tankblick.data.prefs.ApiKeyStore
 import de.mymiggi.tankblick.data.prefs.SettingsStore
-import de.mymiggi.tankblick.data.remote.ApiResult
+import de.mymiggi.tankblick.data.repo.StationRefresher
 import de.mymiggi.tankblick.data.repo.StationRepository
 import de.mymiggi.tankblick.domain.FuelType
 import de.mymiggi.tankblick.domain.Station
@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -36,9 +35,15 @@ data class FavoritesUiState(
  */
 class FavoritesViewModel(
     private val stationRepository: StationRepository,
-    private val apiKeyStore: ApiKeyStore,
+    apiKeyStore: ApiKeyStore,
     settingsStore: SettingsStore,
 ) : ViewModel() {
+
+    private val refresher = StationRefresher(
+        stationRepository = stationRepository,
+        apiKeyStore = apiKeyStore,
+        settingsStore = settingsStore,
+    )
 
     private val transientState = MutableStateFlow(TransientState())
 
@@ -65,17 +70,7 @@ class FavoritesViewModel(
 
         viewModelScope.launch {
             transientState.value = TransientState(isRefreshing = true)
-
-            val apiKey = apiKeyStore.apiKey.first()
-            if (apiKey == null) {
-                transientState.value = TransientState(message = NearbyMessage.MissingApiKey)
-                return@launch
-            }
-
-            val result = stationRepository.refreshFavorites(apiKey)
-            if (result is ApiResult.InvalidKey) apiKeyStore.reportRejected(apiKey)
-
-            transientState.value = TransientState(message = result.toMessage())
+            transientState.value = TransientState(message = refresher.refreshFavorites())
         }
     }
 
@@ -85,17 +80,6 @@ class FavoritesViewModel(
 
     fun dismissMessage() {
         transientState.value = transientState.value.copy(message = null)
-    }
-
-    private fun ApiResult<Int>.toMessage(): NearbyMessage? = when (this) {
-        // Zero updated with an empty list is not a problem worth a banner.
-        is ApiResult.Success -> null
-        is ApiResult.RateLimited -> NearbyMessage.RateLimited(retryInSeconds)
-        ApiResult.InvalidKey -> NearbyMessage.InvalidKey
-        ApiResult.Offline -> NearbyMessage.Offline
-        is ApiResult.ServerError -> NearbyMessage.ServerError(statusCode)
-        is ApiResult.ApiError -> NearbyMessage.Failed(message)
-        ApiResult.MalformedResponse -> NearbyMessage.Failed(null)
     }
 
     private data class TransientState(

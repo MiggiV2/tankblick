@@ -11,6 +11,7 @@ import de.mymiggi.tankblick.data.prefs.settingsDataStore
 import de.mymiggi.tankblick.data.local.TankblickDatabase
 import de.mymiggi.tankblick.data.repo.StartupTasks
 import de.mymiggi.tankblick.data.repo.DefaultStationRepository
+import de.mymiggi.tankblick.data.repo.StationRefresher
 import de.mymiggi.tankblick.data.repo.StationRepository
 import de.mymiggi.tankblick.domain.ApiKey
 import de.mymiggi.tankblick.location.LocationManagerSource
@@ -111,6 +112,11 @@ class AppContainer(context: Context) {
 
     val stationRepository: StationRepository by lazy {
         DefaultStationRepository(dao = database.stationDao(), api = tankerkoenigApi)
+    }
+
+    /** For the Android Auto screens; the phone ViewModels build their own. */
+    val stationRefresher: StationRefresher by lazy {
+        StationRefresher(stationRepository, apiKeyStore, settingsStore)
     }
 
     val startupTasks: StartupTasks by lazy { StartupTasks(stationRepository) }

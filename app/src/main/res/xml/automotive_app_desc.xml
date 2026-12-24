@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Declares the app to Android Auto as a templated car app. Only the name of
+     the meta-data entry pointing here mentions gms; there is no dependency. -->
+<automotiveApp>
+    <uses name="template" />
+</automotiveApp>
