@@ -203,6 +203,7 @@ fun FavoritesScreen(
                         fuelType = uiState.fuelType,
                         onClick = { onStationClick(station.id) },
                         onToggleFavorite = { onToggleFavorite(station.id) },
+                        showAddress = true,
                     )
                     HorizontalDivider()
                 }
