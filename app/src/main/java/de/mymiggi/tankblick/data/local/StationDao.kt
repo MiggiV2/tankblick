@@ -44,7 +44,7 @@ interface StationDao {
         SELECT s.*, NULL AS distanceKm, f.label AS favoriteLabel, 1 AS isFavorite
         FROM favorites f
         JOIN stations s ON s.id = f.stationId
-        ORDER BY f.createdAt
+        ORDER BY f.position, f.createdAt
         """,
     )
     fun observeFavorites(): Flow<List<StationWithContext>>
@@ -60,7 +60,7 @@ interface StationDao {
     )
     fun observeStation(stationId: String): Flow<StationWithContext?>
 
-    @Query("SELECT stationId FROM favorites ORDER BY createdAt")
+    @Query("SELECT stationId FROM favorites ORDER BY position, createdAt")
     suspend fun favoriteIds(): List<String>
 
     @Upsert
@@ -126,6 +126,25 @@ interface StationDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertFavorite(favorite: FavoriteEntity)
+
+    /** Where a new favourite goes: after every existing one. */
+    @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM favorites")
+    suspend fun nextFavoritePosition(): Int
+
+    @Query("UPDATE favorites SET position = :position WHERE stationId = :stationId")
+    suspend fun updateFavoritePosition(stationId: String, position: Int)
+
+    /**
+     * Stores the order the user dragged the favourites into.
+     *
+     * Ids that are not favourites are ignored; favourites missing from the
+     * list keep their old position. One transaction, so the list never shows
+     * up half reordered.
+     */
+    @Transaction
+    suspend fun reorderFavorites(stationIds: List<String>) {
+        stationIds.forEachIndexed { index, id -> updateFavoritePosition(id, index) }
+    }
 
     @Query("DELETE FROM favorites WHERE stationId = :stationId")
     suspend fun deleteFavorite(stationId: String)

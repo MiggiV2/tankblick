@@ -201,6 +201,20 @@ class FavoritesViewModelTest {
         assertTrue(viewModel.uiState.value.stations.isEmpty())
     }
 
+    /** The order is a local preference: storing it must not cost a request. */
+    @Test
+    fun `reordering stores the new order without a request`() = runTest {
+        repository.favorites.value = listOf(station("a"), station("b"), station("c"))
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.stations.size == 3 }
+
+        viewModel.reorderFavorites(listOf("c", "a", "b"))
+
+        assertEquals(listOf(listOf("c", "a", "b")), repository.reorderRequests)
+        assertEquals(listOf("c", "a", "b"), viewModel.uiState.value.stations.map { it.id })
+        assertTrue(repository.nearbyRequests.isEmpty())
+    }
+
     @Test
     fun `a dismissed message stays dismissed`() = runTest {
         repository.favoritesResult = ApiResult.Offline

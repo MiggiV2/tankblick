@@ -52,6 +52,9 @@
     <!-- Favourites -->
     <string name="favorites_empty_title">No favourites yet</string>
     <string name="favorites_empty_body">Tap the heart in the list to remember a station. Favourites refresh in a single request, however many there are.</string>
+    <string name="favorites_reorder_hint">Touch and hold a station, then drag it to change the order.</string>
+    <string name="favorite_move_up">Move up</string>
+    <string name="favorite_move_down">Move down</string>
 
     <!-- Detail -->
     <string name="detail_unknown_station">No data available for this station.</string>

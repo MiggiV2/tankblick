@@ -32,7 +32,8 @@ data class FavoritesUiState(
  * API takes ten ids at a time and the client chunks anything longer. Ordering
  * is the order they were added, not by price - a favourites list that
  * rearranged itself would be useless for the "is my usual station cheap today"
- * question it exists to answer.
+ * question it exists to answer. The user can drag them into an order of
+ * their own instead.
  */
 class FavoritesViewModel(
     private val stationRepository: StationRepository,
@@ -81,6 +82,14 @@ class FavoritesViewModel(
 
     fun toggleFavorite(stationId: String) {
         viewModelScope.launch { stationRepository.toggleFavorite(stationId) }
+    }
+
+    /**
+     * Stores the order the user dragged the list into. Local only: the order
+     * is a preference, nothing the API needs to hear about.
+     */
+    fun reorderFavorites(stationIds: List<String>) {
+        viewModelScope.launch { stationRepository.reorderFavorites(stationIds) }
     }
 
     fun dismissMessage() {

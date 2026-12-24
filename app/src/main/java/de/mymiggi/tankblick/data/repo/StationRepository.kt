@@ -41,6 +41,9 @@ interface StationRepository {
 
     suspend fun setFavoriteLabel(stationId: String, label: String?)
 
+    /** Puts the favourites in this order, first id at the top. */
+    suspend fun reorderFavorites(stationIds: List<String>)
+
     /** @return how many price snapshots were removed. */
     suspend fun purgeOldSnapshots(retentionDays: Int = SNAPSHOT_RETENTION_DAYS): Int
 
