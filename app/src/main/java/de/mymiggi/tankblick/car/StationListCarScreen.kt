@@ -67,15 +67,15 @@ class StationListCarScreen(
     private var hasLoaded = false
     private var isRefreshing = false
 
-    /** Where the car is, for the favourites' distances. Null until known. */
+    /**
+     * Where the car was at the last "Refresh", for the favourites' distances.
+     * Null until the driver refreshes; only then is a position taken.
+     */
     private var position: GeoPoint? = null
 
     init {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // Each time the screen comes back, the car has likely moved.
-                if (mode == CarListMode.FAVORITES) launch { locate() }
-
                 val cached = when (mode) {
                     CarListMode.NEARBY -> container.stationRepository.observeNearby()
                     CarListMode.FAVORITES -> container.stationRepository.observeFavorites()
@@ -222,8 +222,8 @@ class StationListCarScreen(
     }
 
     /**
-     * One position fix for the favourites' distances. Stays on the device: no
-     * request goes out for it. Without permission or a fix the titles simply
+     * One position fix for the favourites' distances, taken on "Refresh" only.
+     * Stays on the device: no request goes out for it. Without permission or a fix the titles simply
      * show no distance; the driver is not asked, since the list works without.
      */
     private suspend fun locate() {

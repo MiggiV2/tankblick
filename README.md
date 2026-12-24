@@ -109,10 +109,10 @@ oder eine selbst gebaute Version muss man das einmal freischalten:
 3. Unter *Launcher anpassen* Tankblick einblenden.
 
 **Entfernungen zu den Favoriten** gelten für den Moment, in dem die Liste
-geöffnet oder aktualisiert wurde, und laufen während der Fahrt nicht mit. Das
+zuletzt aktualisiert wurde, und laufen während der Fahrt nicht mit. Das
 ist eine bewusste Folge der Datensparsamkeit: Tankblick fragt die Position nur
-einzeln ab, wenn du die Liste öffnest oder auf „Aktualisieren“ tippst, und
-verfolgt sie nie fortlaufend. Die Entfernung rechnet das Handy selbst aus. Die
+einmal ab, wenn du auf „Aktualisieren“ tippst, und verfolgt sie nie
+fortlaufend. Bis dahin zeigt die Liste nur die Namen. Die Entfernung rechnet das Handy selbst aus. Die
 Position verlässt dafür das Gerät nicht, für Favoriten geht nur die Liste der
 Stations-IDs an Tankerkönig. Für aktuelle Werte unterwegs reicht ein Tipp auf
 „Aktualisieren“.
