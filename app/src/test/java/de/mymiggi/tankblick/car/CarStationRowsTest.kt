@@ -69,6 +69,13 @@ class CarStationRowsTest {
 
     /** The host decides how many places a driver may see; nothing beyond that is sent. */
     @Test
+    fun `carries the address for the detail screen`() {
+        val row = rows(station("a")).single()
+
+        assertEquals("Hauptstr. 1, 10407 Berlin", row.address)
+    }
+
+    @Test
     fun `leaves closed stations out of the nearby list`() {
         val rows = rows(station("a", isOpen = false), station("b"), station("c", isOpen = false))
 

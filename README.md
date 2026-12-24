@@ -54,9 +54,10 @@ E5, E10 und Diesel aus der [Tankerkönig-API](https://creativecommons.tankerkoen
   das Auto selbst zeichnet. Es gibt also keine eigene Kartenbibliothek. Das Auto
   nutzt denselben Cache, dieselben Einstellungen und dasselbe Rate-Limit wie das
   Handy und fragt ebenfalls nur auf Tastendruck neu ab. Antippen einer
-  Tankstelle startet die Navigation in der Navi-App des Autos. Die Umkreisliste
-  zeigt nur geöffnete Tankstellen, höchstens 20; geschlossene Favoriten sind
-  als „geschlossen“ markiert. Favoriten und
+  Tankstelle öffnet eine Detailansicht mit Adresse und nur ihrem Pin auf der
+  Karte; „Navigation starten“ übergibt sie an die Navi-App des Autos. Die
+  Umkreisliste zeigt nur geöffnete Tankstellen, höchstens 20; geschlossene
+  Favoriten sind als „geschlossen“ markiert. Favoriten und
   die Sortierung (Preis/Entfernung) liegen unter „Mehr“. Die Entfernung zu
   den Favoriten rechnet das Handy selbst aus. Details unter
   [Android Auto](#android-auto).

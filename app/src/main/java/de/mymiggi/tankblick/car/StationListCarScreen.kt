@@ -1,20 +1,14 @@
 package de.mymiggi.tankblick.car
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.text.Spannable
-import android.text.SpannableString
 import androidx.car.app.CarContext
 import androidx.car.app.CarToast
-import androidx.car.app.HostException
 import androidx.car.app.Screen
 import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarLocation
-import androidx.car.app.model.Distance
-import androidx.car.app.model.DistanceSpan
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Metadata
@@ -24,7 +18,6 @@ import androidx.car.app.model.PlaceMarker
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -36,7 +29,6 @@ import de.mymiggi.tankblick.domain.GeoPoint
 import de.mymiggi.tankblick.domain.Station
 import de.mymiggi.tankblick.domain.sortedFor
 import de.mymiggi.tankblick.location.LocationResult
-import de.mymiggi.tankblick.navapp.GeoUri
 import de.mymiggi.tankblick.ui.nearby.NearbyMessage
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -52,7 +44,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * "Refresh", exactly like the phone screens. The phone and the car share one
  * rate limiter, so a refresh on one counts against the other.
  *
- * Tapping a row hands the station to the car's navigation app.
+ * Tapping a row opens [StationDetailCarScreen], where the map shows just
+ * that station - in the list, the host may hide pins behind the list panel.
  */
 class StationListCarScreen(
     carContext: CarContext,
@@ -166,8 +159,8 @@ class StationListCarScreen(
     private fun row(row: CarStationRow, withPlace: Boolean): Row {
         val builder = Row.Builder()
             .setTitle(row.title)
-            .addText(details(row))
-            .setOnClickListener { navigateTo(row) }
+            .addText(carContext.carDetails(row))
+            .setOnClickListener { screenManager.push(StationDetailCarScreen(carContext, row)) }
 
         if (withPlace) {
             val place = Place.Builder(CarLocation.create(row.latitude, row.longitude))
@@ -177,29 +170,6 @@ class StationListCarScreen(
             builder.setMetadata(Metadata.Builder().setPlace(place).build())
         }
         return builder.build()
-    }
-
-    /** "1,799 € · 2,3 km", or the reason there is no price. */
-    private fun details(row: CarStationRow): CharSequence {
-        val priceText = when (val price = row.price) {
-            CarPrice.Closed -> carContext.getString(R.string.car_closed)
-            CarPrice.Missing -> carContext.getString(R.string.car_no_price)
-            is CarPrice.Value -> price.text
-        }
-        val distanceKm = row.distanceKm ?: return priceText
-
-        // The host renders the distance in the driver's units and locale; the
-        // placeholder character is replaced by the span.
-        val text = SpannableString("$DISTANCE_PLACEHOLDER · $priceText")
-        text.setSpan(
-            DistanceSpan.create(
-                Distance.create(distanceKm, Distance.UNIT_KILOMETERS),
-            ),
-            0,
-            DISTANCE_PLACEHOLDER.length,
-            Spannable.SPAN_INCLUSIVE_INCLUSIVE,
-        )
-        return text
     }
 
     private fun refresh() {
@@ -267,16 +237,6 @@ class StationListCarScreen(
         }
     }
 
-    private fun navigateTo(row: CarStationRow) {
-        val uri = GeoUri.forStation(row.latitude, row.longitude, row.navigationName)
-        try {
-            carContext.startCarApp(Intent(CarContext.ACTION_NAVIGATE, uri.toUri()))
-        } catch (_: HostException) {
-            CarToast.makeText(carContext, R.string.car_navigation_failed, CarToast.LENGTH_LONG)
-                .show()
-        }
-    }
-
     private fun hasLocationPermission(): Boolean =
         ContextCompat.checkSelfPermission(carContext, Manifest.permission.ACCESS_COARSE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
@@ -312,7 +272,6 @@ class StationListCarScreen(
     }
 
     private companion object {
-        const val DISTANCE_PLACEHOLDER = "\u00a0"
         const val PLACE_LIST = ConstraintManager.CONTENT_LIMIT_TYPE_PLACE_LIST
         const val LIST = ConstraintManager.CONTENT_LIMIT_TYPE_LIST
     }

@@ -26,6 +26,8 @@ data class CarStationRow(
     val distanceKm: Double?,
     /** Short enough for a map pin, which takes at most three characters. */
     val markerLabel: String,
+    /** "Hauptstraße 1, 10407 Berlin", for the detail screen. */
+    val address: String,
     val latitude: Double,
     val longitude: Double,
 )
@@ -85,6 +87,7 @@ fun carStationRows(
                 price = station.carPrice(fuelType),
                 distanceKm = station.distanceKm.takeIf { mode == CarListMode.NEARBY },
                 markerLabel = (index + 1).toString(),
+                address = station.address,
                 latitude = station.latitude,
                 longitude = station.longitude,
             )

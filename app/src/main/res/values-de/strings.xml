@@ -143,6 +143,7 @@ Dein Standort verlässt das Gerät nur als Koordinatenpaar in einer Umkreissuche
     <string name="car_action_refresh">Aktualisieren</string>
     <string name="car_action_favorites">Favoriten</string>
     <string name="car_action_more">Mehr</string>
+    <string name="car_action_navigate">Navigation starten</string>
     <string name="car_title_options">Optionen</string>
     <string name="car_option_sort">Sortieren nach</string>
     <string name="car_sort_price">Preis</string>
