@@ -4,6 +4,7 @@ import de.mymiggi.tankblick.domain.FuelType
 import de.mymiggi.tankblick.domain.Prices
 import de.mymiggi.tankblick.domain.Station
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -127,5 +128,21 @@ class CarStationRowsTest {
         val row = rows(station("a", brand = "ARAL", favoriteLabel = "  ")).single()
 
         assertEquals("ARAL", row.title)
+    }
+
+    /** The map template crashes the app on a row without a distance. */
+    @Test
+    fun `nearby rows with a distance may go on the map`() {
+        assertTrue(rows(station("a"), station("b")).fitsOnMap())
+    }
+
+    @Test
+    fun `favourites never go on the map`() {
+        assertFalse(rows(station("a"), mode = CarListMode.FAVORITES).fitsOnMap())
+    }
+
+    @Test
+    fun `one nearby row without a distance keeps the list off the map`() {
+        assertFalse(rows(station("a"), station("b", distanceKm = null)).fitsOnMap())
     }
 }

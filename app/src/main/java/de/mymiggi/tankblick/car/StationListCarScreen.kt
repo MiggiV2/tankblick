@@ -16,6 +16,7 @@ import androidx.car.app.model.CarLocation
 import androidx.car.app.model.Distance
 import androidx.car.app.model.DistanceSpan
 import androidx.car.app.model.ItemList
+import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Metadata
 import androidx.car.app.model.Place
 import androidx.car.app.model.PlaceListMapTemplate
@@ -38,8 +39,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * Stations next to a map the car host draws, for either the nearby search or
- * the favourites.
+ * Stations for either the nearby search or the favourites.
+ *
+ * Nearby stations go next to a map the car host draws. Favourites get a plain
+ * list, see [fitsOnMap].
  *
  * Shows what is in the cache and asks the network only when the driver taps
  * "Refresh", exactly like the phone screens. The phone and the car share one
@@ -85,16 +88,28 @@ class StationListCarScreen(
     }
 
     override fun onGetTemplate(): Template {
-        val builder = PlaceListMapTemplate.Builder()
+        val headerAction = if (mode == CarListMode.NEARBY) Action.APP_ICON else Action.BACK
+        // Both templates refuse a list while loading, so it is one or the other.
+        val loading = !hasLoaded || isRefreshing
+
+        val mapRows = carStationRows(stations, fuelType, mode, limit(PLACE_LIST))
+        if (mode == CarListMode.NEARBY && mapRows.fitsOnMap()) {
+            val builder = PlaceListMapTemplate.Builder()
+                .setTitle(title())
+                .setHeaderAction(headerAction)
+                .setCurrentLocationEnabled(hasLocationPermission())
+                .setActionStrip(actionStrip())
+            if (loading) return builder.setLoading(true).build()
+            return builder.setItemList(itemList(mapRows, withPlaces = true)).build()
+        }
+
+        val builder = ListTemplate.Builder()
             .setTitle(title())
-            .setHeaderAction(if (mode == CarListMode.NEARBY) Action.APP_ICON else Action.BACK)
-            .setCurrentLocationEnabled(hasLocationPermission())
+            .setHeaderAction(headerAction)
             .setActionStrip(actionStrip())
-
-        // The template refuses a list while loading, so it is one or the other.
-        if (!hasLoaded || isRefreshing) return builder.setLoading(true).build()
-
-        return builder.setItemList(itemList()).build()
+        if (loading) return builder.setLoading(true).build()
+        val listRows = carStationRows(stations, fuelType, mode, limit(LIST))
+        return builder.setSingleList(itemList(listRows, withPlaces = false)).build()
     }
 
     private fun title(): String {
@@ -126,7 +141,7 @@ class StationListCarScreen(
         return strip.build()
     }
 
-    private fun itemList(): ItemList {
+    private fun itemList(rows: List<CarStationRow>, withPlaces: Boolean): ItemList {
         val list = ItemList.Builder()
             .setNoItemsMessage(
                 carContext.getString(
@@ -136,24 +151,24 @@ class StationListCarScreen(
                     },
                 ),
             )
-
-        // Hosts cap how many places a driver may be shown; asking beats guessing.
-        carStationRows(stations, fuelType, mode, placeLimit()).forEach { list.addItem(row(it)) }
+        rows.forEach { list.addItem(row(it, withPlace = withPlaces)) }
         return list.build()
     }
 
-    private fun row(row: CarStationRow): Row {
-        val place = Place.Builder(CarLocation.create(row.latitude, row.longitude))
-            // Numbered pins, so the map and the list can be matched at a glance.
-            .setMarker(PlaceMarker.Builder().setLabel(row.markerLabel).build())
-            .build()
-
-        return Row.Builder()
+    private fun row(row: CarStationRow, withPlace: Boolean): Row {
+        val builder = Row.Builder()
             .setTitle(row.title)
             .addText(details(row))
-            .setMetadata(Metadata.Builder().setPlace(place).build())
             .setOnClickListener { navigateTo(row) }
-            .build()
+
+        if (withPlace) {
+            val place = Place.Builder(CarLocation.create(row.latitude, row.longitude))
+                // Numbered pins, so the map and the list can be matched at a glance.
+                .setMarker(PlaceMarker.Builder().setLabel(row.markerLabel).build())
+                .build()
+            builder.setMetadata(Metadata.Builder().setPlace(place).build())
+        }
+        return builder.build()
     }
 
     /** "1,799 € · 2,3 km", or the reason there is no price. */
@@ -240,9 +255,9 @@ class StationListCarScreen(
         ContextCompat.checkSelfPermission(carContext, Manifest.permission.ACCESS_COARSE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
 
-    private fun placeLimit(): Int =
-        carContext.getCarService(ConstraintManager::class.java)
-            .getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_PLACE_LIST)
+    /** Hosts cap how many rows a driver may be shown; asking beats guessing. */
+    private fun limit(type: Int): Int =
+        carContext.getCarService(ConstraintManager::class.java).getContentLimit(type)
 
     /** Shorter than the phone's banner texts: these are read at a glance, while driving. */
     private fun NearbyMessage.carText(): String = when (this) {
@@ -272,5 +287,7 @@ class StationListCarScreen(
 
     private companion object {
         const val DISTANCE_PLACEHOLDER = "\u00a0"
+        const val PLACE_LIST = ConstraintManager.CONTENT_LIMIT_TYPE_PLACE_LIST
+        const val LIST = ConstraintManager.CONTENT_LIMIT_TYPE_LIST
     }
 }

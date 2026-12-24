@@ -70,3 +70,13 @@ private fun Station.carPrice(fuelType: FuelType): CarPrice {
     val price = prices[fuelType] ?: return CarPrice.Missing
     return CarPrice.Value("${PriceFormatter.format(price)} €")
 }
+
+/**
+ * Whether these rows may go next to the host's map.
+ *
+ * The map template insists on a distance in every row it can navigate to and
+ * crashes the app otherwise. Favourites have none on purpose, so they get a
+ * plain list instead, and so does a nearby list with a row the API sent
+ * without a distance.
+ */
+fun List<CarStationRow>.fitsOnMap(): Boolean = all { it.distanceKm != null }
