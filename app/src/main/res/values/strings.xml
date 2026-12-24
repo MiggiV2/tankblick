@@ -139,4 +139,28 @@
     <string name="message_server_error">Tankerkönig is not responding right now (error %1$d).</string>
     <string name="message_failed">The response was unusable.</string>
     <string name="message_failed_with_detail">Tankerkönig says: %1$s</string>
+
+    <!-- Android Auto. Short on purpose: read at a glance, while driving. -->
+    <string name="car_title_nearby">Nearby · %1$s</string>
+    <string name="car_title_favorites">Favorites · %1$s</string>
+    <string name="car_action_refresh">Refresh</string>
+    <string name="car_action_favorites">Favorites</string>
+    <string name="car_empty_nearby">No prices yet. Tap Refresh.</string>
+    <string name="car_empty_favorites">No favorites yet. Add them on your phone.</string>
+    <string name="car_closed">closed</string>
+    <string name="car_no_price">no price</string>
+    <string name="car_navigation_failed">Navigation could not be started.</string>
+    <string name="car_message_missing_api_key">Set up an API key on your phone first.</string>
+    <string name="car_message_needs_location_permission">Allow location access on your phone to search nearby.</string>
+    <string name="car_message_location_disabled">Location services are switched off.</string>
+    <string name="car_message_location_unavailable">No position available right now.</string>
+    <string name="car_message_no_results">No station within the chosen radius.</string>
+    <string name="car_message_offline">No connection. Showing the last saved prices.</string>
+    <string name="car_message_invalid_key">The API key was rejected. Check it on your phone.</string>
+    <plurals name="car_message_rate_limited">
+        <item quantity="one">Next refresh possible in %1$d second.</item>
+        <item quantity="other">Next refresh possible in %1$d seconds.</item>
+    </plurals>
+    <string name="car_message_server_error">Tankerkönig is not responding right now.</string>
+    <string name="car_message_failed">Tankerkönig sent an unusable response.</string>
 </resources>

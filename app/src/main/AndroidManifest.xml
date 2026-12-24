@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Lets the Android Auto screen show a map that the car host draws. Grants
+         no access to anything; the app ships no map of its own. -->
+    <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />
 
     <!-- Needed on API 30+ so the app can list installed navigation apps for the
          "navigation app" setting and launch the chosen one directly. -->
@@ -42,6 +45,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Android Auto. The car host binds to this service; it shares the
+             app's cache, settings and rate limit with the phone screens. -->
+        <service
+            android:name=".car.TankblickCarAppService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+
+                <category android:name="androidx.car.app.category.POI" />
+            </intent-filter>
+        </service>
+
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <!-- 2 for CarContext.requestPermissions; every current host is far above. -->
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="2" />
     </application>
 
 </manifest>

@@ -136,4 +136,28 @@ Dein Standort verlässt das Gerät nur als Koordinatenpaar in einer Umkreissuche
     <string name="message_server_error">Tankerkönig antwortet gerade nicht (Fehler %1$d).</string>
     <string name="message_failed">Die Antwort war unbrauchbar.</string>
     <string name="message_failed_with_detail">Tankerkönig meldet: %1$s</string>
+
+    <!-- Android Auto. Bewusst kurz: wird beim Fahren mit einem Blick gelesen. -->
+    <string name="car_title_nearby">Umkreis · %1$s</string>
+    <string name="car_title_favorites">Favoriten · %1$s</string>
+    <string name="car_action_refresh">Aktualisieren</string>
+    <string name="car_action_favorites">Favoriten</string>
+    <string name="car_empty_nearby">Noch keine Preise. Tippe auf Aktualisieren.</string>
+    <string name="car_empty_favorites">Noch keine Favoriten. Lege sie auf dem Handy an.</string>
+    <string name="car_closed">geschlossen</string>
+    <string name="car_no_price">kein Preis</string>
+    <string name="car_navigation_failed">Die Navigation konnte nicht gestartet werden.</string>
+    <string name="car_message_missing_api_key">Richte zuerst auf dem Handy einen API-Key ein.</string>
+    <string name="car_message_needs_location_permission">Erlaube auf dem Handy den Standortzugriff, um im Umkreis zu suchen.</string>
+    <string name="car_message_location_disabled">Die Standortdienste sind ausgeschaltet.</string>
+    <string name="car_message_location_unavailable">Gerade ist keine Position verfügbar.</string>
+    <string name="car_message_no_results">Keine Tankstelle im gewählten Umkreis.</string>
+    <string name="car_message_offline">Keine Verbindung. Zeige die zuletzt gespeicherten Preise.</string>
+    <string name="car_message_invalid_key">Der API-Key wurde abgelehnt. Prüfe ihn auf dem Handy.</string>
+    <plurals name="car_message_rate_limited">
+        <item quantity="one">Nächste Aktualisierung in %1$d Sekunde möglich.</item>
+        <item quantity="other">Nächste Aktualisierung in %1$d Sekunden möglich.</item>
+    </plurals>
+    <string name="car_message_server_error">Tankerkönig antwortet gerade nicht.</string>
+    <string name="car_message_failed">Tankerkönig hat eine unbrauchbare Antwort geschickt.</string>
 </resources>
