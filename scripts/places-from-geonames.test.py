@@ -22,11 +22,17 @@ gen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gen)
 
 
-def dump_line(postcode, place, lat, lon, country="DE"):
+def dump_line(postcode, place, lat, lon, country="DE", accuracy="4",
+              community="Berlin, Stadt"):
     return "\t".join(
-        [country, postcode, place, "Berlin", "BE", "", "00", "Berlin, Stadt", "11000",
-         lat, lon, "4"]
+        [country, postcode, place, "Berlin", "BE", "", "00", community, "11000",
+         lat, lon, accuracy]
     )
+
+
+def fields(place, accuracy="", community="Kreisfreie Stadt Dresden"):
+    return dump_line("01067", place, "51.0", "13.7", accuracy=accuracy,
+                     community=community).split("\t")
 
 
 SAMPLE = "\n".join([
@@ -74,6 +80,24 @@ class GeneratorTest(unittest.TestCase):
             text, digest = gen.read_dump(path)
         self.assertEqual(text, SAMPLE)
         self.assertEqual(len(digest), 64)
+
+    def test_leaves_out_large_recipient_postcodes(self):
+        self.assertFalse(gen.is_place(fields("Commerzbank AG")))
+        self.assertFalse(gen.is_place(fields("Finanzamt Leverkusen")))
+        self.assertFalse(gen.is_place(fields(
+            "Sächsische Landesbibliothek - Staats- und Universitätsbibliothek Dresden")))
+        self.assertFalse(gen.is_place(fields("Hamburg Commercial Bank AG",
+                                             community="Hamburg, Freie und Hansestadt")))
+
+    def test_keeps_places_without_a_geonames_match(self):
+        self.assertTrue(gen.is_place(fields("Dresden Innere Altstadt")))
+        self.assertTrue(gen.is_place(fields("Stadland", community="Wesermarsch")))
+        self.assertTrue(gen.is_place(fields("Steinbach am Glan", community="Kusel")))
+        self.assertTrue(gen.is_place(fields("Teetz-Ganz", community="Ostprignitz-Ruppin")))
+
+    def test_trusts_places_geonames_matched_despite_their_names(self):
+        self.assertTrue(gen.is_place(fields("Freiamt", accuracy="4")))
+        self.assertTrue(gen.is_place(fields("Postau", accuracy="4")))
 
     def test_tabs_and_newlines_cannot_leak_into_a_field(self):
         self.assertEqual(gen.clean(" Frankfurt  (Oder) "), "Frankfurt (Oder)")

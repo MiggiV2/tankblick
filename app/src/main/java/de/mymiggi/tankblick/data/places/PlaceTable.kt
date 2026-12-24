@@ -6,7 +6,7 @@ import java.util.Locale
 /**
  * Looks up postcode areas by postcode, by place name, or both ("10407 Berlin").
  *
- * Holds the whole table in memory. For Germany that is roughly 20 000 rows -
+ * Holds the whole table in memory. For Germany that is roughly 16 000 rows -
  * small enough that a linear scan per keystroke takes about a millisecond, so
  * there is no index to build or keep in sync.
  */

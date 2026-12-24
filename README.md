@@ -191,7 +191,8 @@ Postleitzahlen und Ortskoordinaten: **[GeoNames](https://www.geonames.org/)**,
 lizenziert unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) —
 <https://download.geonames.org/export/zip/>. Die Tabelle
 `app/src/main/assets/places/postcodes_de.tsv` ist daraus abgeleitet: auf PLZ,
-Ortsname und Koordinaten reduziert, doppelte Einträge entfernt, sortiert. Sie
+Ortsname und Koordinaten reduziert, Großkunden-Postleitzahlen (Firmen,
+Behörden) weggelassen, doppelte Einträge entfernt, sortiert. Sie
 wird mit `scripts/places-from-geonames.py DE.zip app/src/main/assets/places/postcodes_de.tsv`
 erzeugt; der Kopf der Datei nennt Quelle, Lizenz und die SHA-256 des
 verwendeten Downloads.

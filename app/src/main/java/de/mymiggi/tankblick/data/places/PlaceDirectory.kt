@@ -23,7 +23,7 @@ interface PlaceDirectory {
  * The GeoNames postcode table shipped in the APK, see scripts/places-from-geonames.py.
  *
  * Read on first use rather than at startup: most sessions never search for a
- * place, and they should not pay for parsing 20 000 rows.
+ * place, and they should not pay for parsing 16 000 rows.
  */
 class AssetPlaceDirectory(context: Context) : PlaceDirectory {
 

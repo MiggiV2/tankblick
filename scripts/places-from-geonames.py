@@ -17,6 +17,7 @@ Standard library only, so it runs anywhere the repo is checked out.
 
 import hashlib
 import io
+import re
 import sys
 import zipfile
 
@@ -26,9 +27,32 @@ SOURCE_URL = "https://download.geonames.org/export/zip/DE.zip"
 COL_COUNTRY = 0
 COL_POSTCODE = 1
 COL_PLACE = 2
+COL_ADMIN_NAME1 = 3
+COL_ADMIN_NAME2 = 5
+COL_ADMIN_NAME3 = 7
 COL_LATITUDE = 9
 COL_LONGITUDE = 10
+COL_ACCURACY = 11
 MIN_COLUMNS = 11
+
+# German postcodes include ones for single large recipients: "01053
+# Commerzbank AG", "51367 Finanzamt Leverkusen". They are useless to search
+# around and crowd out real places - "Dresden" would also suggest "Sächsische
+# Landesbibliothek ... Dresden". The dump does not mark them, so they are
+# recognised by what they are called.
+INSTITUTION = re.compile(
+    r"amt|gericht|verwaltung|behörde|polizei|staatsanwalt|archiv|klinik"
+    r"|krankenhaus|hospital|spital|bibliothek|bücherei|versicherung|bank"
+    r"|sparkasse|kasse|gmbh|\bag\b|\bkg\b|\beg\b|e\.v\.|\bpost|agentur|anstalt"
+    r"|universit|hochschule|zentrum|werk|stiftung|\.fm|\bohg\b|\bse\b",
+    re.IGNORECASE,
+)
+# What a German place name looks like: "Stadland", "Teetz-Ganz",
+# "Steinbach am Glan", "Einsiedel bei Chemnitz".
+PLACE_NAME = re.compile(
+    r"[A-ZÄÖÜ][a-zäöüß]+(-[A-ZÄÖÜ]?[a-zäöüß]+)*"
+    r"( (a\.|am|an|auf|bei|im|in|ob|vor|unter|i\.)\b.*)?"
+)
 
 
 def read_dump(path):
@@ -49,11 +73,36 @@ def clean(field):
     return " ".join(field.split())
 
 
+def is_place(fields):
+    """True for a place people live in, false for a large-recipient postcode.
+
+    GeoNames fills in the accuracy only for rows it matched to a known place,
+    so those are kept as they are - that also keeps villages like "Freiamt"
+    or "Postau" whose names happen to contain an institution word. The rest
+    is kept when it is named after its municipality or district, or looks
+    like a place name, and does not name an institution.
+    """
+    if fields[COL_ACCURACY].strip():
+        return True
+    name = fields[COL_PLACE].strip()
+    if INSTITUTION.search(name):
+        return False
+    head = re.split(r"[\s,(/]", name)[0]
+    admin = (fields[COL_ADMIN_NAME1], fields[COL_ADMIN_NAME2], fields[COL_ADMIN_NAME3])
+    if len(head) > 2 and any(head in area for area in admin):
+        return True
+    return PLACE_NAME.fullmatch(name) is not None
+
+
 def parse_rows(text):
     """Yields (postcode, place, latitude, longitude); skips what is unusable."""
     for line in text.splitlines():
         fields = line.split("\t")
         if len(fields) < MIN_COLUMNS or fields[COL_COUNTRY] != "DE":
+            continue
+        # Older dumps may end before the accuracy column.
+        fields += [""] * (COL_ACCURACY + 1 - len(fields))
+        if not is_place(fields):
             continue
         postcode = clean(fields[COL_POSTCODE])
         place = clean(fields[COL_PLACE])
@@ -87,7 +136,8 @@ def render(table, digest):
         "# Licence: Creative Commons Attribution 4.0 (CC BY 4.0),",
         "#   https://creativecommons.org/licenses/by/4.0/",
         "# Changes: reduced to postcode, place name, latitude and longitude;",
-        "#   duplicate postcode/place pairs removed; sorted.",
+        "#   postcodes of single large recipients (companies, authorities)",
+        "#   left out; duplicate postcode/place pairs removed; sorted.",
         "# Columns: postcode, place, latitude, longitude (tab-separated)",
     ]
     for postcode, place, latitude, longitude in table:
