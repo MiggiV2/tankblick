@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import de.mymiggi.tankblick.domain.ColorSchemePreference
 import de.mymiggi.tankblick.domain.DarkModePreference
 import de.mymiggi.tankblick.domain.FuelType
+import de.mymiggi.tankblick.domain.Place
 import de.mymiggi.tankblick.domain.SortMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -153,5 +154,36 @@ class SettingsStoreTest {
         store.setNavAppPackage(null)
 
         assertNull(store.settings.first().navAppPackage)
+    }
+
+    @Test
+    fun `searches around the user's position until a place is picked`() = runTest {
+        assertNull(store.settings.first().searchPlace)
+    }
+
+    @Test
+    fun `remembers the search place across reads`() = runTest {
+        val place = Place("80331", "München", 48.1372, 11.5755)
+
+        store.setSearchPlace(place)
+
+        assertEquals(place, store.settings.first().searchPlace)
+    }
+
+    @Test
+    fun `forgets the search place when going back to the own position`() = runTest {
+        store.setSearchPlace(Place("80331", "München", 48.1372, 11.5755))
+
+        store.setSearchPlace(null)
+
+        assertNull(store.settings.first().searchPlace)
+    }
+
+    /** Could be left behind by a crash mid-write in some future migration; must not half-apply. */
+    @Test
+    fun `ignores an incomplete search place`() = runTest {
+        dataStore.edit { it[SettingsStore.PLACE_POST_CODE] = "80331" }
+
+        assertNull(store.settings.first().searchPlace)
     }
 }

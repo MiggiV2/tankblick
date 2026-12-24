@@ -56,6 +56,7 @@ import kotlinx.coroutines.launch
 
 private const val TANKERKOENIG_URL = "https://creativecommons.tankerkoenig.de/"
 private const val LICENCE_URL = "https://creativecommons.org/licenses/by/4.0/deed.de"
+private const val GEONAMES_URL = "https://www.geonames.org/"
 
 @Composable
 fun SettingsScreen(
@@ -106,6 +107,9 @@ fun SettingsScreen(
             },
             onOpenLicence = {
                 context.startActivity(Intent(Intent.ACTION_VIEW, LICENCE_URL.toUri()))
+            },
+            onOpenGeoNames = {
+                context.startActivity(Intent(Intent.ACTION_VIEW, GEONAMES_URL.toUri()))
             },
         )
     }
@@ -404,7 +408,11 @@ private fun ReplaceKeyDialog(
 }
 
 @Composable
-private fun AboutSection(onOpenTankerkoenig: () -> Unit, onOpenLicence: () -> Unit) {
+private fun AboutSection(
+    onOpenTankerkoenig: () -> Unit,
+    onOpenLicence: () -> Unit,
+    onOpenGeoNames: () -> Unit,
+) {
     Column {
         SectionTitle(stringResource(R.string.settings_about))
 
@@ -438,6 +446,9 @@ private fun AboutSection(onOpenTankerkoenig: () -> Unit, onOpenLicence: () -> Un
             TextButton(onClick = onOpenTankerkoenig) {
                 Text(stringResource(R.string.settings_open_tankerkoenig))
             }
+            TextButton(onClick = onOpenGeoNames) {
+                Text(stringResource(R.string.settings_open_geonames))
+            }
             TextButton(onClick = onOpenLicence) {
                 Text(stringResource(R.string.settings_open_licence))
             }
@@ -446,7 +457,13 @@ private fun AboutSection(onOpenTankerkoenig: () -> Unit, onOpenLicence: () -> Un
             text = stringResource(R.string.attribution_short),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+        )
+        Text(
+            text = stringResource(R.string.attribution_places),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
         )
     }
 }

@@ -32,6 +32,8 @@ import kotlinx.coroutines.delay
 fun DataFooter(
     modifier: Modifier = Modifier,
     lastUpdatedAt: Long? = null,
+    /** Credit GeoNames too, for screens that show a place from the postcode table. */
+    showPlacesAttribution: Boolean = false,
     now: Long = rememberTickingClock(),
 ) {
     Column(
@@ -54,7 +56,20 @@ fun DataFooter(
             // Read once in the about screen is enough; on every list it is noise.
             modifier = Modifier.clearAndSetSemantics { },
         )
+        if (showPlacesAttribution) PlacesAttribution()
     }
+}
+
+/** "Postcodes: GeoNames, CC BY 4.0" - the same kind of credit as for the prices. */
+@Composable
+fun PlacesAttribution(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.attribution_places),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        // Like the price credit: read once in the about screen is enough.
+        modifier = modifier.clearAndSetSemantics { },
+    )
 }
 
 @Composable

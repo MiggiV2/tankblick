@@ -167,6 +167,9 @@ private fun MainScaffold(
                     onToggleFavorite = nearbyViewModel::toggleFavorite,
                     onStationClick = { navController.navigate(DetailRoute(it)) },
                     onDismissMessage = nearbyViewModel::dismissMessage,
+                    onPlaceQueryChange = nearbyViewModel::setPlaceQuery,
+                    onPlaceSelect = nearbyViewModel::selectPlace,
+                    onUseOwnLocation = nearbyViewModel::useOwnLocation,
                 )
             }
             composable<FavoritesRoute> {

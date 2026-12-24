@@ -2,16 +2,19 @@ package de.mymiggi.tankblick.ui.nearby
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.mymiggi.tankblick.data.places.PlaceDirectory
 import de.mymiggi.tankblick.data.prefs.ApiKeyStore
 import de.mymiggi.tankblick.data.prefs.Settings
 import de.mymiggi.tankblick.data.prefs.SettingsStore
 import de.mymiggi.tankblick.data.remote.ApiResult
 import de.mymiggi.tankblick.data.repo.StationRepository
 import de.mymiggi.tankblick.domain.FuelType
+import de.mymiggi.tankblick.domain.Place
 import de.mymiggi.tankblick.domain.SortMode
 import de.mymiggi.tankblick.domain.Station
 import de.mymiggi.tankblick.location.LocationResult
 import de.mymiggi.tankblick.location.LocationSource
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,22 +48,31 @@ data class NearbyUiState(
     val message: NearbyMessage? = null,
     /** Epoch millis of the oldest price on screen, or null when there is nothing to show. */
     val lastUpdatedAt: Long? = null,
+    /** The place searched around instead of the user's position, or null for "where I am". */
+    val searchPlace: Place? = null,
+    val placeQuery: String = "",
+    val placeSuggestions: List<Place> = emptyList(),
 )
 
 class NearbyViewModel(
     private val stationRepository: StationRepository,
     private val apiKeyStore: ApiKeyStore,
     private val settingsStore: SettingsStore,
+    /** The device's position; only asked when no search place is set. */
     private val locationSource: LocationSource,
+    private val placeDirectory: PlaceDirectory = PlaceDirectory.None,
 ) : ViewModel() {
 
     private val transientState = MutableStateFlow(TransientState())
+    private val placeSearch = MutableStateFlow(PlaceSearch())
+    private var placeSearchJob: Job? = null
 
     val uiState: StateFlow<NearbyUiState> = combine(
         stationRepository.observeNearby(),
         settingsStore.settings,
         transientState,
-    ) { stations, settings, transient ->
+        placeSearch,
+    ) { stations, settings, transient, search ->
         NearbyUiState(
             stations = stations.sortedFor(settings.fuelType, settings.sortMode),
             fuelType = settings.fuelType,
@@ -69,6 +81,9 @@ class NearbyViewModel(
             isRefreshing = transient.isRefreshing,
             message = transient.message,
             lastUpdatedAt = stations.minOfOrNull { it.fetchedAt },
+            searchPlace = settings.searchPlace,
+            placeQuery = search.query,
+            placeSuggestions = search.suggestions,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -77,7 +92,8 @@ class NearbyViewModel(
     )
 
     /**
-     * Fetches a position and a fresh result set.
+     * Fetches a position and a fresh result set, around the search place if
+     * one is set and around the user otherwise.
      *
      * The only place in the nearby screen that touches the network. Changing
      * the fuel type or the sort order deliberately does not: one response
@@ -85,6 +101,10 @@ class NearbyViewModel(
      * a minute of the user's rate-limit budget for nothing.
      */
     fun refresh() {
+        startRefresh(Target.Current)
+    }
+
+    private fun startRefresh(target: Target) {
         if (transientState.value.isRefreshing) return
 
         viewModelScope.launch {
@@ -96,19 +116,35 @@ class NearbyViewModel(
                 return@launch
             }
 
-            // A provider that never calls back would otherwise leave the
-            // screen refreshing forever, and refresh() ignores further taps
-            // while one is running - the button would stay dead until restart.
-            val location = withTimeoutOrNull(LOCATION_TIMEOUT_MILLIS) {
-                locationSource.currentLocation()
-            } ?: LocationResult.Unavailable
+            val settings = settingsStore.settings.first()
+            val place = when (target) {
+                Target.Current -> settings.searchPlace
+                is Target.NewPlace -> target.place
+                Target.OwnLocation -> null
+            }
+
+            // With a place to search around, the device is not asked at all:
+            // no permission prompt, no fix, nothing that says where the user is.
+            val location = if (place != null) {
+                LocationResult.Available(place.latitude, place.longitude)
+            } else {
+                // A provider that never calls back would otherwise leave the
+                // screen refreshing forever, and refresh() ignores further taps
+                // while one is running - the button would stay dead until restart.
+                withTimeoutOrNull(LOCATION_TIMEOUT_MILLIS) {
+                    locationSource.currentLocation()
+                } ?: LocationResult.Unavailable
+            }
 
             if (location !is LocationResult.Available) {
+                // Asked for the own position and could not get it: still the
+                // user's choice, so the next refresh - say, after granting the
+                // permission - must not fall back to the old place.
+                if (target == Target.OwnLocation) switchTo(null)
                 transientState.value = TransientState(message = location.toMessage())
                 return@launch
             }
 
-            val settings = settingsStore.settings.first()
             val result = stationRepository.refreshNearby(
                 apiKey = apiKey,
                 latitude = location.latitude,
@@ -118,8 +154,20 @@ class NearbyViewModel(
 
             if (result is ApiResult.InvalidKey) apiKeyStore.reportRejected(apiKey)
 
+            // Only a search that went through changes where the list is from.
+            // Otherwise - rate limit, offline - the list on screen is still
+            // the old one, so the heading stays, and so does what the user
+            // typed, ready for another try.
+            if (target != Target.Current && result is ApiResult.Success) switchTo(place)
+
             transientState.value = TransientState(message = result.toMessage())
         }
+    }
+
+    private suspend fun switchTo(place: Place?) {
+        settingsStore.setSearchPlace(place)
+        placeSearchJob?.cancel()
+        placeSearch.value = PlaceSearch()
     }
 
     fun setFuelType(fuelType: FuelType) {
@@ -133,6 +181,33 @@ class NearbyViewModel(
     /** Takes effect on the next refresh; the cached result was fetched at the old radius. */
     fun setRadiusKm(radiusKm: Int) {
         viewModelScope.launch { settingsStore.setRadiusKm(radiusKm) }
+    }
+
+    /** Offline lookup in the bundled table; costs no request. */
+    fun setPlaceQuery(query: String) {
+        placeSearch.value = placeSearch.value.copy(query = query)
+        placeSearchJob?.cancel()
+        if (query.isBlank()) {
+            placeSearch.value = PlaceSearch(query = query)
+            return
+        }
+        placeSearchJob = viewModelScope.launch {
+            val suggestions = placeDirectory.search(query)
+            placeSearch.value = placeSearch.value.copy(suggestions = suggestions)
+        }
+    }
+
+    /**
+     * Searches around [place], starting right away - picking one is asking for
+     * it. The place takes over once that search has gone through.
+     */
+    fun selectPlace(place: Place) {
+        startRefresh(Target.NewPlace(place))
+    }
+
+    /** Back to the user's own position, again with a fresh search. */
+    fun useOwnLocation() {
+        startRefresh(Target.OwnLocation)
     }
 
     fun toggleFavorite(stationId: String) {
@@ -175,6 +250,19 @@ class NearbyViewModel(
     private data class TransientState(
         val isRefreshing: Boolean = false,
         val message: NearbyMessage? = null,
+    )
+
+    /** Where a refresh should look. */
+    private sealed interface Target {
+        /** Wherever the list is from now: the search place, or the user. */
+        data object Current : Target
+        data class NewPlace(val place: Place) : Target
+        data object OwnLocation : Target
+    }
+
+    private data class PlaceSearch(
+        val query: String = "",
+        val suggestions: List<Place> = emptyList(),
     )
 
     companion object {

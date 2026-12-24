@@ -4,6 +4,7 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,13 +14,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -27,17 +36,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.mymiggi.tankblick.R
 import de.mymiggi.tankblick.domain.FuelType
+import de.mymiggi.tankblick.domain.Place
 import de.mymiggi.tankblick.domain.Prices
 import de.mymiggi.tankblick.domain.SortMode
 import de.mymiggi.tankblick.domain.Station
 import de.mymiggi.tankblick.location.LocationManagerSource
 import de.mymiggi.tankblick.ui.common.DataFooter
 import de.mymiggi.tankblick.ui.common.MessageBanner
+import de.mymiggi.tankblick.ui.common.PlacesAttribution
 import de.mymiggi.tankblick.ui.common.StationRow
 import de.mymiggi.tankblick.ui.theme.TankblickPreviewTheme
 
@@ -52,6 +68,9 @@ fun NearbyScreen(
     onStationClick: (String) -> Unit,
     onDismissMessage: () -> Unit,
     modifier: Modifier = Modifier,
+    onPlaceQueryChange: (String) -> Unit = {},
+    onPlaceSelect: (Place) -> Unit = {},
+    onUseOwnLocation: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -74,6 +93,17 @@ fun NearbyScreen(
                     sortMode = uiState.sortMode,
                     onFuelTypeChange = onFuelTypeChange,
                     onSortModeChange = onSortModeChange,
+                )
+            }
+
+            item {
+                PlaceSearch(
+                    searchPlace = uiState.searchPlace,
+                    query = uiState.placeQuery,
+                    suggestions = uiState.placeSuggestions,
+                    onQueryChange = onPlaceQueryChange,
+                    onSelect = onPlaceSelect,
+                    onUseOwnLocation = onUseOwnLocation,
                 )
             }
 
@@ -107,7 +137,7 @@ fun NearbyScreen(
                 HorizontalDivider()
             }
 
-            item { DataFooter() }
+            item { DataFooter(showPlacesAttribution = uiState.searchPlace != null) }
         }
     }
 }
@@ -139,6 +169,95 @@ private fun FuelAndSortControls(
                     onClick = { onSortModeChange(mode) },
                     label = { Text(stringResource(mode.labelRes)) },
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Search around a postcode or place instead of the user's position.
+ *
+ * The lookup runs against the bundled GeoNames table, so typing costs neither
+ * a request nor a position fix; only picking a suggestion starts a search.
+ */
+@Composable
+private fun PlaceSearch(
+    searchPlace: Place?,
+    query: String,
+    suggestions: List<Place>,
+    onQueryChange: (String) -> Unit,
+    onSelect: (Place) -> Unit,
+    onUseOwnLocation: () -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    val select: (Place) -> Unit = { place ->
+        focusManager.clearFocus()
+        onSelect(place)
+    }
+
+    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        if (searchPlace != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Filled.Place,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = stringResource(R.string.nearby_place_active, searchPlace.label),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 8.dp),
+                )
+                TextButton(onClick = onUseOwnLocation) {
+                    Text(stringResource(R.string.nearby_place_own_location))
+                }
+            }
+        }
+
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            label = { Text(stringResource(R.string.nearby_place_label)) },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { onQueryChange("") }) {
+                        Icon(
+                            Icons.Filled.Clear,
+                            contentDescription = stringResource(R.string.nearby_place_clear),
+                        )
+                    }
+                }
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(
+                onSearch = { suggestions.firstOrNull()?.let(select) },
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        if (query.isNotBlank()) {
+            if (suggestions.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.nearby_place_none),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(vertical = 12.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            } else {
+                suggestions.forEach { place ->
+                    ListItem(
+                        headlineContent = { Text(place.label) },
+                        modifier = Modifier.clickable { select(place) },
+                    )
+                }
+                PlacesAttribution(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             }
         }
     }
