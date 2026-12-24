@@ -29,9 +29,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import de.mymiggi.tankblick.R
 import de.mymiggi.tankblick.TankblickApplication
-import de.mymiggi.tankblick.domain.DistanceFormatter
 import de.mymiggi.tankblick.domain.FuelType
-import de.mymiggi.tankblick.domain.PriceFormatter
 import de.mymiggi.tankblick.domain.Station
 import de.mymiggi.tankblick.domain.sortedFor
 import de.mymiggi.tankblick.navapp.GeoUri
@@ -51,10 +49,8 @@ import kotlinx.coroutines.launch
  */
 class StationListCarScreen(
     carContext: CarContext,
-    private val mode: Mode,
+    private val mode: CarListMode,
 ) : Screen(carContext) {
-
-    enum class Mode { NEARBY, FAVORITES }
 
     private val container =
         (carContext.applicationContext as TankblickApplication).container
@@ -68,14 +64,14 @@ class StationListCarScreen(
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 val cached = when (mode) {
-                    Mode.NEARBY -> container.stationRepository.observeNearby()
-                    Mode.FAVORITES -> container.stationRepository.observeFavorites()
+                    CarListMode.NEARBY -> container.stationRepository.observeNearby()
+                    CarListMode.FAVORITES -> container.stationRepository.observeFavorites()
                 }
                 combine(cached, container.settingsStore.settings) { list, settings ->
                     // Favourites keep the order they were added in, as on the phone.
                     val ordered = when (mode) {
-                        Mode.NEARBY -> list.sortedFor(settings.fuelType, settings.sortMode)
-                        Mode.FAVORITES -> list
+                        CarListMode.NEARBY -> list.sortedFor(settings.fuelType, settings.sortMode)
+                        CarListMode.FAVORITES -> list
                     }
                     ordered to settings.fuelType
                 }.collect { (list, fuel) ->
@@ -91,7 +87,7 @@ class StationListCarScreen(
     override fun onGetTemplate(): Template {
         val builder = PlaceListMapTemplate.Builder()
             .setTitle(title())
-            .setHeaderAction(if (mode == Mode.NEARBY) Action.APP_ICON else Action.BACK)
+            .setHeaderAction(if (mode == CarListMode.NEARBY) Action.APP_ICON else Action.BACK)
             .setCurrentLocationEnabled(hasLocationPermission())
             .setActionStrip(actionStrip())
 
@@ -104,8 +100,8 @@ class StationListCarScreen(
     private fun title(): String {
         val fuel = carContext.getString(fuelType.labelRes())
         return when (mode) {
-            Mode.NEARBY -> carContext.getString(R.string.car_title_nearby, fuel)
-            Mode.FAVORITES -> carContext.getString(R.string.car_title_favorites, fuel)
+            CarListMode.NEARBY -> carContext.getString(R.string.car_title_nearby, fuel)
+            CarListMode.FAVORITES -> carContext.getString(R.string.car_title_favorites, fuel)
         }
     }
 
@@ -117,12 +113,12 @@ class StationListCarScreen(
                     .setOnClickListener { refresh() }
                     .build(),
             )
-        if (mode == Mode.NEARBY) {
+        if (mode == CarListMode.NEARBY) {
             strip.addAction(
                 Action.Builder()
                     .setTitle(carContext.getString(R.string.car_action_favorites))
                     .setOnClickListener {
-                        screenManager.push(StationListCarScreen(carContext, Mode.FAVORITES))
+                        screenManager.push(StationListCarScreen(carContext, CarListMode.FAVORITES))
                     }
                     .build(),
             )
@@ -135,46 +131,39 @@ class StationListCarScreen(
             .setNoItemsMessage(
                 carContext.getString(
                     when (mode) {
-                        Mode.NEARBY -> R.string.car_empty_nearby
-                        Mode.FAVORITES -> R.string.car_empty_favorites
+                        CarListMode.NEARBY -> R.string.car_empty_nearby
+                        CarListMode.FAVORITES -> R.string.car_empty_favorites
                     },
                 ),
             )
 
         // Hosts cap how many places a driver may be shown; asking beats guessing.
-        stations.take(placeLimit()).forEachIndexed { index, station ->
-            list.addItem(row(station, index))
-        }
+        carStationRows(stations, fuelType, mode, placeLimit()).forEach { list.addItem(row(it)) }
         return list.build()
     }
 
-    private fun row(station: Station, index: Int): Row {
-        val place = Place.Builder(CarLocation.create(station.latitude, station.longitude))
+    private fun row(row: CarStationRow): Row {
+        val place = Place.Builder(CarLocation.create(row.latitude, row.longitude))
             // Numbered pins, so the map and the list can be matched at a glance.
-            .setMarker(PlaceMarker.Builder().setLabel((index + 1).toString()).build())
+            .setMarker(PlaceMarker.Builder().setLabel(row.markerLabel).build())
             .build()
 
         return Row.Builder()
-            .setTitle(station.favoriteLabel?.takeIf { it.isNotBlank() } ?: station.displayName)
-            .addText(details(station))
+            .setTitle(row.title)
+            .addText(details(row))
             .setMetadata(Metadata.Builder().setPlace(place).build())
-            .setOnClickListener { navigateTo(station) }
+            .setOnClickListener { navigateTo(row) }
             .build()
     }
 
     /** "1,799 € · 2,3 km", or the reason there is no price. */
-    private fun details(station: Station): CharSequence {
-        val price = station.prices[fuelType]
-        val priceText = when {
-            !station.isOpen -> carContext.getString(R.string.car_closed)
-            price == null -> carContext.getString(R.string.car_no_price)
-            else -> "${PriceFormatter.format(price)} €"
+    private fun details(row: CarStationRow): CharSequence {
+        val priceText = when (val price = row.price) {
+            CarPrice.Closed -> carContext.getString(R.string.car_closed)
+            CarPrice.Missing -> carContext.getString(R.string.car_no_price)
+            is CarPrice.Value -> price.text
         }
-
-        // A favourite's distance is from whatever search last found it, which
-        // says nothing about where the car is now.
-        val distanceKm = station.distanceKm.takeIf { mode == Mode.NEARBY }
-            ?: return priceText
+        val distanceKm = row.distanceKm ?: return priceText
 
         // The host renders the distance in the driver's units and locale; the
         // placeholder character is replaced by the span.
@@ -197,8 +186,8 @@ class StationListCarScreen(
 
         lifecycleScope.launch {
             val message = when (mode) {
-                Mode.NEARBY -> container.stationRefresher.refreshNearby(container.locationSource)
-                Mode.FAVORITES -> container.stationRefresher.refreshFavorites()
+                CarListMode.NEARBY -> container.stationRefresher.refreshNearby(container.locationSource)
+                CarListMode.FAVORITES -> container.stationRefresher.refreshFavorites()
             }
             isRefreshing = false
             invalidate()
@@ -237,8 +226,8 @@ class StationListCarScreen(
         }
     }
 
-    private fun navigateTo(station: Station) {
-        val uri = GeoUri.forStation(station.latitude, station.longitude, station.displayName)
+    private fun navigateTo(row: CarStationRow) {
+        val uri = GeoUri.forStation(row.latitude, row.longitude, row.navigationName)
         try {
             carContext.startCarApp(Intent(CarContext.ACTION_NAVIGATE, uri.toUri()))
         } catch (_: HostException) {

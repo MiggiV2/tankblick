@@ -1,0 +1,72 @@
+package de.mymiggi.tankblick.car
+
+import de.mymiggi.tankblick.domain.FuelType
+import de.mymiggi.tankblick.domain.PriceFormatter
+import de.mymiggi.tankblick.domain.Station
+
+/** Which list a car screen shows. */
+enum class CarListMode { NEARBY, FAVORITES }
+
+/**
+ * One row of the car list, with every decision already made.
+ *
+ * Kept free of Android and Car App Library types, so what the driver gets to
+ * see is testable on the JVM. The screen only turns this into a template.
+ */
+data class CarStationRow(
+    val stationId: String,
+    val title: String,
+    /** Used for the navigation target, where a favourite's own label means nothing. */
+    val navigationName: String,
+    val price: CarPrice,
+    /** Null when a distance would be misleading, see [carStationRows]. */
+    val distanceKm: Double?,
+    /** Short enough for a map pin, which takes at most three characters. */
+    val markerLabel: String,
+    val latitude: Double,
+    val longitude: Double,
+)
+
+sealed interface CarPrice {
+    data object Closed : CarPrice
+    data object Missing : CarPrice
+
+    /** "1,799 €" - one line, since the car has no room for the raised last digit. */
+    data class Value(val text: String) : CarPrice
+}
+
+/**
+ * Turns the cached stations into what the car screen shows.
+ *
+ * The caller passes the stations already in the order the phone would use,
+ * so the two never disagree. [limit] is what the car host allows on screen;
+ * a driver only sees the top of the list, which is why the order matters.
+ *
+ * Favourites show no distance: theirs is from whatever search last found
+ * them, which says nothing about where the car is now.
+ */
+fun carStationRows(
+    stations: List<Station>,
+    fuelType: FuelType,
+    mode: CarListMode,
+    limit: Int,
+): List<CarStationRow> =
+    stations.take(limit.coerceAtLeast(0)).mapIndexed { index, station ->
+        CarStationRow(
+            stationId = station.id,
+            title = station.favoriteLabel?.takeIf { it.isNotBlank() } ?: station.displayName,
+            navigationName = station.displayName,
+            price = station.carPrice(fuelType),
+            distanceKm = station.distanceKm.takeIf { mode == CarListMode.NEARBY },
+            markerLabel = (index + 1).toString(),
+            latitude = station.latitude,
+            longitude = station.longitude,
+        )
+    }
+
+private fun Station.carPrice(fuelType: FuelType): CarPrice {
+    // A closed station's last price is not one anybody can pay right now.
+    if (!isOpen) return CarPrice.Closed
+    val price = prices[fuelType] ?: return CarPrice.Missing
+    return CarPrice.Value("${PriceFormatter.format(price)} €")
+}

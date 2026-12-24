@@ -50,6 +50,12 @@ E5, E10 und Diesel aus der [Tankerkönig-API](https://creativecommons.tankerkoen
 - **Selbst auferlegtes Rate-Limiting:** 60 s zwischen Refreshes, 2 s Debounce
   für Detailabfragen, Radius auf 25 km gedeckelt. Die Wartezeit wird persistiert
   und übersteht einen App-Neustart.
+- **Android Auto:** Umkreissuche und Favoriten als Liste neben einer Karte, die
+  das Auto selbst zeichnet. Es gibt also keine eigene Kartenbibliothek. Das Auto
+  nutzt denselben Cache, dieselben Einstellungen und dasselbe Rate-Limit wie das
+  Handy und fragt ebenfalls nur auf Tastendruck neu ab. Antippen einer
+  Tankstelle startet die Navigation in der Navi-App des Autos. Details unter
+  [Android Auto](#android-auto).
 - Englisch ist die Standard-Locale (`values/`), Deutsch liegt in `values-de/`.
   Ein Gerät mit einer nicht unterstützten Sprache bekommt damit Englisch statt
   Deutsch.
@@ -68,12 +74,42 @@ Die App fordert drei Berechtigungen an: `INTERNET`, `ACCESS_COARSE_LOCATION`
 und `ACCESS_FINE_LOCATION`. Ohne Standortfreigabe bleibt sie nutzbar — dann
 eben mit Favoriten statt Umkreissuche.
 
-Im fertigen APK steht eine vierte: `de.mymiggi.tankblick.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
+Für Android Auto kommt `androidx.car.app.MAP_TEMPLATES` dazu. Sie erlaubt nur,
+die vom Auto gezeichnete Karte neben der Liste anzuzeigen, und gewährt keinen
+Zugriff auf Daten. Android Auto sieht dabei nur, was auf dem Autobildschirm
+steht. Einen weiteren Server spricht die App auch im Auto nicht an.
+
+Im fertigen APK steht eine weitere: `de.mymiggi.tankblick.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
 Die deklariert `androidx.core` selbst und die App vergibt sie an sich selbst
 (Schutzlevel `signature`), damit ab API 33 registrierte Broadcast-Receiver nicht
 exportiert werden. Sie gewährt keinen Zugriff auf irgendetwas außerhalb der App
 und lässt sich nicht abwählen — sie taucht nur auf, weil AGP sie beim Mergen der
 Manifeste einfügt.
+
+## Android Auto
+
+Tankblick selbst braucht dafür keine Google Play Services: Die
+[Car App Library](https://developer.android.com/jetpack/androidx/releases/car-app)
+ist Open Source, und die Karte zeichnet das Auto. Der Manifest-Eintrag
+`com.google.android.gms.car.application` ist nur ein Name, keine Abhängigkeit.
+
+Android Auto auf dem Handy ist dagegen eine Google-App und läuft nur mit Google
+Play Services. Auf einem Handy ganz ohne Google erscheint Tankblick deshalb
+nicht im Auto.
+
+Android Auto zeigt außerdem nur Apps aus dem Play Store an. Für die F-Droid-
+oder eine selbst gebaute Version muss man das einmal freischalten:
+
+1. In den Android-Auto-Einstellungen zehnmal auf „Version und
+   Berechtigungsinformationen“ tippen und die Entwicklereinstellungen zulassen.
+2. Im Drei-Punkte-Menü → *Entwicklereinstellungen* → **Unbekannte Quellen**
+   aktivieren.
+3. Unter *Launcher anpassen* Tankblick einblenden.
+
+Zum Testen ohne Auto gibt es die
+[Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu).
+Debug-Builds akzeptieren jeden Host. Release-Builds sprechen nur mit den Hosts
+auf der Allowlist der Car App Library.
 
 ## API-Key
 
@@ -151,6 +187,7 @@ Ergebnis unter `app/build/outputs/apk/`.
 | HTTP | Ktor Client (OkHttp-Engine) + kotlinx.serialization |
 | Lokale Daten | Room (Favoriten, Cache, Preisverlauf), DataStore (Einstellungen) |
 | Standort | `android.location.LocationManager` — **kein** Google Play Services |
+| Android Auto | Car App Library 1.8.0, `PlaceListMapTemplate` (Karte zeichnet der Host) |
 | Build | AGP 9.3.1, Gradle 9.5, compileSdk 37, minSdk 24, targetSdk 36 |
 
 Versionsstände im Detail: Compose BOM 2026.06.01, Material 3 1.4.0, Room 2.8.4

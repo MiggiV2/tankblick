@@ -36,5 +36,5 @@ class TankblickCarAppService : CarAppService() {
 private class TankblickSession : Session() {
 
     override fun onCreateScreen(intent: Intent): Screen =
-        StationListCarScreen(carContext, StationListCarScreen.Mode.NEARBY)
+        StationListCarScreen(carContext, CarListMode.NEARBY)
 }
