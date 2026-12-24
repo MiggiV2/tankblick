@@ -151,6 +151,10 @@
     <string name="car_option_sort">Sort by</string>
     <string name="car_sort_price">Price</string>
     <string name="car_sort_distance">Distance</string>
+    <string name="car_option_radius">Search radius</string>
+    <string name="car_title_radius">Search radius</string>
+    <string name="car_radius_value">%1$d km</string>
+    <string name="car_message_radius_larger">Stations further away appear after the next refresh.</string>
     <string name="car_empty_nearby">No prices yet. Tap Refresh.</string>
     <string name="car_empty_favorites">No favorites yet. Add them on your phone.</string>
     <string name="car_closed">closed</string>

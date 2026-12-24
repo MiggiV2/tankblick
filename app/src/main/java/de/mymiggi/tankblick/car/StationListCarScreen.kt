@@ -57,6 +57,7 @@ class StationListCarScreen(
 
     private var stations: List<Station> = emptyList()
     private var fuelType: FuelType = FuelType.E10
+    private var radiusKm: Int? = null
     private var hasLoaded = false
     private var isRefreshing = false
 
@@ -79,10 +80,11 @@ class StationListCarScreen(
                         CarListMode.NEARBY -> list.sortedFor(settings.fuelType, settings.sortMode)
                         CarListMode.FAVORITES -> list
                     }
-                    ordered to settings.fuelType
-                }.collect { (list, fuel) ->
+                    Triple(ordered, settings.fuelType, settings.radiusKm)
+                }.collect { (list, fuel, radius) ->
                     stations = list
                     fuelType = fuel
+                    radiusKm = radius
                     hasLoaded = true
                     invalidate()
                 }
@@ -95,7 +97,7 @@ class StationListCarScreen(
         // Both templates refuse a list while loading, so it is one or the other.
         val loading = !hasLoaded || isRefreshing
 
-        val mapRows = carStationRows(stations, fuelType, mode, limit(PLACE_LIST))
+        val mapRows = carStationRows(stations, fuelType, mode, limit(PLACE_LIST), radiusKm = radiusKm)
         if (mode == CarListMode.NEARBY && mapRows.fitsOnMap()) {
             val builder = PlaceListMapTemplate.Builder()
                 .setTitle(title())
@@ -111,7 +113,7 @@ class StationListCarScreen(
             .setHeaderAction(headerAction)
             .setActionStrip(actionStrip())
         if (loading) return builder.setLoading(true).build()
-        val listRows = carStationRows(stations, fuelType, mode, limit(LIST), position)
+        val listRows = carStationRows(stations, fuelType, mode, limit(LIST), position, radiusKm)
         return builder.setSingleList(itemList(listRows, withPlaces = false)).build()
     }
 

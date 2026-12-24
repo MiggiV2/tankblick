@@ -19,8 +19,9 @@ import kotlinx.coroutines.launch
  * What does not fit next to the map: the map template allows two actions,
  * and "Refresh" takes one of them.
  *
- * The sort order is the same setting the phone uses, so switching it here
- * re-sorts the cached list on both. That costs no request.
+ * The sort order and the radius are the same settings the phone uses, so
+ * changing them here re-sorts or narrows the cached list on both. That costs
+ * no request.
  */
 class OptionsCarScreen(carContext: CarContext) : Screen(carContext) {
 
@@ -28,12 +29,14 @@ class OptionsCarScreen(carContext: CarContext) : Screen(carContext) {
         (carContext.applicationContext as TankblickApplication).container
 
     private var sortMode: SortMode? = null
+    private var radiusKm: Int = 0
 
     init {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 container.settingsStore.settings.collect { settings ->
                     sortMode = settings.sortMode
+                    radiusKm = settings.radiusKm
                     invalidate()
                 }
             }
@@ -61,6 +64,14 @@ class OptionsCarScreen(carContext: CarContext) : Screen(carContext) {
                     .setTitle(carContext.getString(R.string.car_option_sort))
                     .addText(carContext.getString(current.labelRes()))
                     .setOnClickListener { toggle(current) }
+                    .build(),
+            )
+            .addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(R.string.car_option_radius))
+                    .addText(carContext.getString(R.string.car_radius_value, radiusKm))
+                    .setBrowsable(true)
+                    .setOnClickListener { screenManager.push(RadiusCarScreen(carContext)) }
                     .build(),
             )
             .build()

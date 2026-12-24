@@ -57,9 +57,11 @@ E5, E10 und Diesel aus der [Tankerkönig-API](https://creativecommons.tankerkoen
   Tankstelle öffnet eine Detailansicht mit Adresse und nur ihrem Pin auf der
   Karte; „Navigation starten“ übergibt sie an die Navi-App des Autos. Die
   Umkreisliste zeigt nur geöffnete Tankstellen, höchstens 20; geschlossene
-  Favoriten sind als „geschlossen“ markiert. Favoriten und
-  die Sortierung (Preis/Entfernung) liegen unter „Mehr“. Die Entfernung zu
-  den Favoriten rechnet das Handy selbst aus. Details unter
+  Favoriten sind als „geschlossen“ markiert. Favoriten, die Sortierung
+  (Preis/Entfernung) und der Suchradius (1, 3, 5, 10 oder 25 km) liegen unter
+  „Mehr“. Sortierung und Radius sind dieselben Einstellungen wie am Handy; ein
+  kleinerer Radius grenzt die geladene Liste sofort ein, ohne neue Anfrage.
+  Die Entfernung zu den Favoriten rechnet das Handy selbst aus. Details unter
   [Android Auto](#android-auto).
 - Englisch ist die Standard-Locale (`values/`), Deutsch liegt in `values-de/`.
   Ein Gerät mit einer nicht unterstützten Sprache bekommt damit Englisch statt

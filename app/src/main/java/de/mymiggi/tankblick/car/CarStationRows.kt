@@ -44,7 +44,8 @@ sealed interface CarPrice {
  * Turns the cached stations into what the car screen shows.
  *
  * The caller passes the stations already in the order the phone would use,
- * so the two never disagree. Closed stations are left out of the nearby list.
+ * so the two never disagree. Closed stations are left out of the nearby list,
+ * and so are stations beyond [radiusKm].
  * [limit] is what the car host allows on screen,
  * capped at [MAX_CAR_ROWS]; a driver only sees the top of the list, which is
  * why the order matters.
@@ -71,6 +72,7 @@ fun carStationRows(
     mode: CarListMode,
     limit: Int,
     position: GeoPoint? = null,
+    radiusKm: Int? = null,
 ): List<CarStationRow> =
     stations
         // A closed station nearby is no use to a driver looking for fuel, and
@@ -78,6 +80,14 @@ fun carStationRows(
         // Favourites stay: the driver is after that one station, and "closed"
         // is the answer.
         .filter { mode == CarListMode.FAVORITES || it.isOpen }
+        // A smaller radius than the cached search narrows the list right away,
+        // without a request. A station without a distance cannot be judged,
+        // so it stays.
+        .filter { station ->
+            val distance = station.distanceKm
+            mode == CarListMode.FAVORITES || radiusKm == null || distance == null ||
+                distance <= radiusKm
+        }
         .take(limit.coerceIn(0, MAX_CAR_ROWS))
         .mapIndexed { index, station ->
             CarStationRow(
@@ -116,3 +126,13 @@ private fun Station.carPrice(fuelType: FuelType): CarPrice {
  * without a distance.
  */
 fun List<CarStationRow>.fitsOnMap(): Boolean = all { it.distanceKm != null }
+
+/** The radii the car offers. Few, because every row is a glance away from the road. */
+val CAR_RADIUS_STEPS_KM = listOf(1, 3, 5, 10, 25)
+
+/**
+ * Which step to mark as chosen. The phone allows any radius from 1 to 25 km,
+ * so the stored one need not be a step; the nearest is marked then.
+ */
+fun carRadiusStepIndex(radiusKm: Int): Int =
+    CAR_RADIUS_STEPS_KM.indices.minBy { kotlin.math.abs(CAR_RADIUS_STEPS_KM[it] - radiusKm) }

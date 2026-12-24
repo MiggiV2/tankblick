@@ -43,7 +43,8 @@ class CarStationRowsTest {
         mode: CarListMode = CarListMode.NEARBY,
         limit: Int = 6,
         position: GeoPoint? = null,
-    ) = carStationRows(stations.toList(), fuelType, mode, limit, position)
+        radiusKm: Int? = null,
+    ) = carStationRows(stations.toList(), fuelType, mode, limit, position, radiusKm)
 
     @Test
     fun `shows the price of the selected fuel the way german pumps write it`() {
@@ -104,6 +105,47 @@ class CarStationRowsTest {
         val rows = rows(station("a", isOpen = false), station("b"), mode = CarListMode.FAVORITES)
 
         assertEquals(listOf("a", "b"), rows.map { it.stationId })
+    }
+
+    @Test
+    fun `a smaller radius narrows the nearby list without a request`() {
+        val rows = rows(
+            station("a", distanceKm = 0.8),
+            station("b", distanceKm = 3.0),
+            station("c", distanceKm = 4.2),
+            radiusKm = 3,
+        )
+
+        assertEquals(listOf("a", "b"), rows.map { it.stationId })
+    }
+
+    @Test
+    fun `the radius filter runs before the cap`() {
+        val rows = rows(
+            station("far", distanceKm = 9.0),
+            station("a", distanceKm = 1.0),
+            station("b", distanceKm = 2.0),
+            limit = 2,
+            radiusKm = 5,
+        )
+
+        assertEquals(listOf("a", "b"), rows.map { it.stationId })
+    }
+
+    @Test
+    fun `the radius leaves favourites alone`() {
+        val rows = rows(station("a", distanceKm = 12.0), mode = CarListMode.FAVORITES, radiusKm = 1)
+
+        assertEquals(listOf("a"), rows.map { it.stationId })
+    }
+
+    @Test
+    fun `marks the radius step closest to the stored radius`() {
+        assertEquals(listOf(1, 3, 5, 10, 25), CAR_RADIUS_STEPS_KM)
+        assertEquals(2, carRadiusStepIndex(5))
+        assertEquals(3, carRadiusStepIndex(8))
+        assertEquals(4, carRadiusStepIndex(25))
+        assertEquals(0, carRadiusStepIndex(1))
     }
 
     /** A host that claims to take anything must not get a template too big to send. */
