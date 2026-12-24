@@ -56,7 +56,7 @@ E5, E10 und Diesel aus der [Tankerkönig-API](https://creativecommons.tankerkoen
   Handy und fragt ebenfalls nur auf Tastendruck neu ab. Antippen einer
   Tankstelle startet die Navigation in der Navi-App des Autos. Favoriten und
   die Sortierung (Preis/Entfernung) liegen unter „Mehr“. Die Entfernung zu
-  den Favoriten rechnet das Handy aus der aktuellen Position selbst aus. Details unter
+  den Favoriten rechnet das Handy selbst aus. Details unter
   [Android Auto](#android-auto).
 - Englisch ist die Standard-Locale (`values/`), Deutsch liegt in `values-de/`.
   Ein Gerät mit einer nicht unterstützten Sprache bekommt damit Englisch statt
@@ -107,6 +107,15 @@ oder eine selbst gebaute Version muss man das einmal freischalten:
 2. Im Drei-Punkte-Menü → *Entwicklereinstellungen* → **Unbekannte Quellen**
    aktivieren.
 3. Unter *Launcher anpassen* Tankblick einblenden.
+
+**Entfernungen zu den Favoriten** gelten für den Moment, in dem die Liste
+geöffnet oder aktualisiert wurde, und laufen während der Fahrt nicht mit. Das
+ist eine bewusste Folge der Datensparsamkeit: Tankblick fragt die Position nur
+einzeln ab, wenn du die Liste öffnest oder auf „Aktualisieren“ tippst, und
+verfolgt sie nie fortlaufend. Die Entfernung rechnet das Handy selbst aus. Die
+Position verlässt dafür das Gerät nicht, für Favoriten geht nur die Liste der
+Stations-IDs an Tankerkönig. Für aktuelle Werte unterwegs reicht ein Tipp auf
+„Aktualisieren“.
 
 Zum Testen ohne Auto gibt es die
 [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu).
