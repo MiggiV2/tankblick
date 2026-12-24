@@ -42,14 +42,26 @@ sealed interface CarPrice {
  * Turns the cached stations into what the car screen shows.
  *
  * The caller passes the stations already in the order the phone would use,
- * so the two never disagree. [limit] is what the car host allows on screen;
- * a driver only sees the top of the list, which is why the order matters.
+ * so the two never disagree. [limit] is what the car host allows on screen,
+ * capped at [MAX_CAR_ROWS]; a driver only sees the top of the list, which is
+ * why the order matters.
  *
  * Favourites do not use their stored distance: it is from whatever search
  * last found them, which says nothing about where the car is now. With a
  * current [position] they get the distance from there in the title instead,
  * "ARAL (2,3 km)"; without one, just the name.
  */
+/**
+ * Never more rows than this, whatever the host allows.
+ *
+ * Some hosts - the Desktop Head Unit among them - report a far higher limit
+ * than they show. A 25 km search around a city caches hundreds of stations,
+ * and a template with all of them, each with a map pin, outgrew the 1 MB a
+ * Binder call may carry: the host never got it and reported the app as not
+ * responding. Nobody scrolls that far while driving.
+ */
+const val MAX_CAR_ROWS = 20
+
 fun carStationRows(
     stations: List<Station>,
     fuelType: FuelType,
@@ -57,7 +69,7 @@ fun carStationRows(
     limit: Int,
     position: GeoPoint? = null,
 ): List<CarStationRow> =
-    stations.take(limit.coerceAtLeast(0)).mapIndexed { index, station ->
+    stations.take(limit.coerceIn(0, MAX_CAR_ROWS)).mapIndexed { index, station ->
         CarStationRow(
             stationId = station.id,
             title = station.carTitle(mode, position),

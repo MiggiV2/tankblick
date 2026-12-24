@@ -68,6 +68,17 @@ class CarStationRowsTest {
     }
 
     /** The host decides how many places a driver may see; nothing beyond that is sent. */
+    /** A host that claims to take anything must not get a template too big to send. */
+    @Test
+    fun `never sends more rows than the cap, whatever the host allows`() {
+        val many = (1..500).map { station("s$it") }.toTypedArray()
+
+        val rows = rows(*many, limit = Int.MAX_VALUE)
+
+        assertEquals(MAX_CAR_ROWS, rows.size)
+        assertEquals("1", rows.first().markerLabel)
+    }
+
     @Test
     fun `stops at the limit the car host allows`() {
         val rows = rows(station("a"), station("b"), station("c"), limit = 2)
