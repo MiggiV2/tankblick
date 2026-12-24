@@ -61,7 +61,9 @@ E5, E10 und Diesel aus der [Tankerkönig-API](https://creativecommons.tankerkoen
   (Preis/Entfernung) und der Suchradius (1, 3, 5, 10 oder 25 km) liegen unter
   „Mehr“. Sortierung und Radius sind dieselben Einstellungen wie am Handy; ein
   kleinerer Radius grenzt die geladene Liste sofort ein, ohne neue Anfrage.
-  Die Entfernung zu den Favoriten rechnet das Handy selbst aus. Details unter
+  Die Entfernung zu den Favoriten rechnet das Handy selbst aus. **In echten
+  Autos nur bei Installation über Google Play**, F-Droid- und selbst gebaute
+  Versionen laufen nur in der Desktop Head Unit. Details unter
   [Android Auto](#android-auto).
 - Englisch ist die Standard-Locale (`values/`), Deutsch liegt in `values-de/`.
   Ein Gerät mit einer nicht unterstützten Sprache bekommt damit Englisch statt
@@ -104,20 +106,23 @@ Android Auto auf dem Handy ist dagegen eine Google-App und läuft nur mit Google
 Play Services. Auf einem Handy ganz ohne Google erscheint Tankblick deshalb
 nicht im Auto.
 
-Android Auto zeigt außerdem nur Apps aus dem Play Store an. Für die F-Droid-
-oder eine selbst gebaute Version muss man das einmal freischalten:
+**Wichtig: In echten Autos erscheint Tankblick nur, wenn es über Google Play
+installiert wurde.** Bei Apps, die wie Tankblick mit der Car App Library gebaut
+sind, fragt Android Auto beim Verbinden den Play Store, ob die App von dort
+stammt, und lehnt sie sonst ab. Im Log steht dann
+`CAR.VALIDATOR: Package DENIED; failed all other checks`. Der Schalter
+*Unbekannte Quellen* in den Entwicklereinstellungen von Android Auto hilft
+dagegen nicht: Er gilt laut
+[Google](https://developer.android.com/training/cars/testing) nur für Medien-
+und Nachrichten-Apps, nicht für Car-App-Library-Apps. Auch ein mit
+`adb install -i com.android.vending` eingetragener Installer reicht nicht. Die
+F-Droid-Version und selbst gebaute Versionen tauchen deshalb im Auto nicht
+auf.
 
-1. In den Android-Auto-Einstellungen zehnmal auf „Version und
-   Berechtigungsinformationen“ tippen und die Entwicklereinstellungen zulassen.
-2. Im Drei-Punkte-Menü → *Entwicklereinstellungen* → **Unbekannte Quellen**
-   aktivieren.
-3. Unter *Launcher anpassen* Tankblick einblenden.
-
-Fehlt Tankblick danach trotzdem in der App-Liste des Autos, obwohl andere
-Apps außerhalb des Play Stores erscheinen, hat Android Auto die App noch
-nicht erfasst. Neustart und „Beenden erzwingen“ helfen dann nicht immer.
-Zuverlässig hilft, Tankblick neu zu installieren, während das Handy mit dem
-Auto verbunden ist.
+Die [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu)
+überspringt diese Prüfung. Dort läuft jede Version, auch ein Debug-Build per
+`adb`. Ein erfolgreicher Test in der DHU sagt also nichts darüber, ob
+Tankblick im echten Auto erscheint.
 
 **Entfernungen zu den Favoriten** gelten für den Moment, in dem die Liste
 zuletzt aktualisiert wurde, und laufen während der Fahrt nicht mit. Das
@@ -128,8 +133,7 @@ Position verlässt dafür das Gerät nicht, für Favoriten geht nur die Liste de
 Stations-IDs an Tankerkönig. Für aktuelle Werte unterwegs reicht ein Tipp auf
 „Aktualisieren“.
 
-Zum Testen ohne Auto gibt es die
-[Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu).
+Zum Testen ohne Auto gibt es die Desktop Head Unit (siehe oben).
 Debug-Builds akzeptieren jeden Host. Release-Builds sprechen nur mit den Hosts
 auf der Allowlist der Car App Library.
 
