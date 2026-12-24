@@ -1,11 +1,11 @@
 package de.mymiggi.tankblick.ui.nearby
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import de.mymiggi.tankblick.MainDispatcherRule
 import de.mymiggi.tankblick.data.prefs.ApiKeyStore
 import de.mymiggi.tankblick.data.prefs.FakeSecretCipher
+import de.mymiggi.tankblick.data.prefs.InMemoryDataStore
 import de.mymiggi.tankblick.data.prefs.SettingsStore
 import de.mymiggi.tankblick.data.remote.ApiResult
 import de.mymiggi.tankblick.data.repo.FakeStationRepository
@@ -17,7 +17,6 @@ import de.mymiggi.tankblick.domain.Station
 import de.mymiggi.tankblick.location.FakeLocationSource
 import de.mymiggi.tankblick.location.LocationResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -25,7 +24,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -33,7 +31,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NearbyViewModelTest {
@@ -41,10 +38,6 @@ class NearbyViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    @get:Rule
-    val tempFolder = TemporaryFolder()
-
-    private lateinit var storeScope: TestScope
     private lateinit var secretsStore: DataStore<Preferences>
     private lateinit var settingsDataStore: DataStore<Preferences>
     private lateinit var apiKeyStore: ApiKeyStore
@@ -54,22 +47,12 @@ class NearbyViewModelTest {
 
     @Before
     fun setUp() {
-        storeScope = TestScope(UnconfinedTestDispatcher())
-        secretsStore = PreferenceDataStoreFactory.create(scope = storeScope) {
-            tempFolder.newFile("secrets.preferences_pb")
-        }
-        settingsDataStore = PreferenceDataStoreFactory.create(scope = storeScope) {
-            tempFolder.newFile("settings.preferences_pb")
-        }
+        secretsStore = InMemoryDataStore()
+        settingsDataStore = InMemoryDataStore()
         apiKeyStore = ApiKeyStore(secretsStore, FakeSecretCipher())
         settingsStore = SettingsStore(settingsDataStore)
         repository = FakeStationRepository()
         locationSource = FakeLocationSource()
-    }
-
-    @After
-    fun tearDown() {
-        storeScope.cancel()
     }
 
     /**

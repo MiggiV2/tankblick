@@ -1,53 +1,34 @@
 package de.mymiggi.tankblick.data.prefs
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import de.mymiggi.tankblick.domain.ApiKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ApiKeyStoreTest {
 
-    @get:Rule
-    val tempFolder = TemporaryFolder()
-
     private val validKey = ApiKey.parse("d4f1a2b3-1111-4222-8333-abcdefabcdef")!!
     private val buildKey = ApiKey.parse("11111111-2222-3333-4444-555555555555")!!
 
-    private lateinit var scope: TestScope
     private lateinit var dataStore: DataStore<Preferences>
     private lateinit var cipher: FakeSecretCipher
     private lateinit var store: ApiKeyStore
 
     @Before
     fun setUp() {
-        scope = TestScope(UnconfinedTestDispatcher())
-        dataStore = PreferenceDataStoreFactory.create(scope = scope) {
-            tempFolder.newFile("secrets.preferences_pb")
-        }
+        dataStore = InMemoryDataStore()
         cipher = FakeSecretCipher()
         store = ApiKeyStore(dataStore, cipher)
-    }
-
-    @After
-    fun tearDown() {
-        scope.cancel()
     }
 
     @Test

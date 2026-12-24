@@ -1,11 +1,11 @@
 package de.mymiggi.tankblick.ui.detail
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import de.mymiggi.tankblick.MainDispatcherRule
 import de.mymiggi.tankblick.data.prefs.ApiKeyStore
 import de.mymiggi.tankblick.data.prefs.FakeSecretCipher
+import de.mymiggi.tankblick.data.prefs.InMemoryDataStore
 import de.mymiggi.tankblick.data.remote.ApiResult
 import de.mymiggi.tankblick.data.remote.dto.OpeningTimeDto
 import de.mymiggi.tankblick.data.remote.dto.StationDetailDto
@@ -15,13 +15,11 @@ import de.mymiggi.tankblick.domain.Prices
 import de.mymiggi.tankblick.domain.Station
 import de.mymiggi.tankblick.ui.nearby.NearbyMessage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -29,7 +27,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DetailViewModelTest {
@@ -37,27 +34,15 @@ class DetailViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    @get:Rule
-    val tempFolder = TemporaryFolder()
-
-    private lateinit var storeScope: TestScope
     private lateinit var apiKeyStore: ApiKeyStore
     private lateinit var repository: FakeStationRepository
 
     @Before
     fun setUp() {
-        storeScope = TestScope(UnconfinedTestDispatcher())
-        val secrets: DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = storeScope) {
-            tempFolder.newFile("secrets.preferences_pb")
-        }
+        val secrets: DataStore<Preferences> = InMemoryDataStore()
         apiKeyStore = ApiKeyStore(secrets, FakeSecretCipher())
         repository = FakeStationRepository()
         repository.nearby.value = listOf(cachedStation())
-    }
-
-    @After
-    fun tearDown() {
-        storeScope.cancel()
     }
 
     private suspend fun TestScope.viewModel(
@@ -223,9 +208,7 @@ class DetailViewModelTest {
     @Test
     fun `hands over to onboarding when the build key is rejected`() = runTest {
         val buildKey = ApiKey.parse("11111111-2222-3333-4444-555555555555")!!
-        val secrets: DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = storeScope) {
-            tempFolder.newFile("build-key.preferences_pb")
-        }
+        val secrets: DataStore<Preferences> = InMemoryDataStore()
         val store = ApiKeyStore(secrets, FakeSecretCipher(), buildKey)
         repository.detailResult = ApiResult.InvalidKey
 

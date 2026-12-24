@@ -1,24 +1,22 @@
 package de.mymiggi.tankblick.ui.settings
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import de.mymiggi.tankblick.MainDispatcherRule
 import de.mymiggi.tankblick.data.prefs.ApiKeyStore
 import de.mymiggi.tankblick.data.prefs.FakeSecretCipher
+import de.mymiggi.tankblick.data.prefs.InMemoryDataStore
 import de.mymiggi.tankblick.data.prefs.SettingsStore
 import de.mymiggi.tankblick.domain.ApiKey
 import de.mymiggi.tankblick.domain.ColorSchemePreference
 import de.mymiggi.tankblick.domain.DarkModePreference
 import de.mymiggi.tankblick.navapp.NavApp
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -26,7 +24,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
@@ -34,13 +31,9 @@ class SettingsViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    @get:Rule
-    val tempFolder = TemporaryFolder()
-
     private val keyText = "d4f1a2b3-1111-4222-8333-abcdefabcdef"
     private val buildKeyText = "11111111-2222-3333-4444-555555555555"
 
-    private lateinit var storeScope: TestScope
     private lateinit var secrets: DataStore<Preferences>
     private lateinit var apiKeyStore: ApiKeyStore
     private lateinit var settingsStore: SettingsStore
@@ -51,21 +44,10 @@ class SettingsViewModelTest {
 
     @Before
     fun setUp() {
-        storeScope = TestScope(UnconfinedTestDispatcher())
-        secrets = PreferenceDataStoreFactory.create(scope = storeScope) {
-            tempFolder.newFile("secrets.preferences_pb")
-        }
-        val settings: DataStore<Preferences> =
-            PreferenceDataStoreFactory.create(scope = storeScope) {
-                tempFolder.newFile("settings.preferences_pb")
-            }
+        secrets = InMemoryDataStore()
+        val settings: DataStore<Preferences> = InMemoryDataStore()
         apiKeyStore = ApiKeyStore(secrets, FakeSecretCipher())
         settingsStore = SettingsStore(settings)
-    }
-
-    @After
-    fun tearDown() {
-        storeScope.cancel()
     }
 
     private suspend fun TestScope.viewModel(withKey: Boolean = true): SettingsViewModel {
