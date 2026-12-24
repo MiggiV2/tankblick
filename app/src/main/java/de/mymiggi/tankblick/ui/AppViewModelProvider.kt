@@ -28,6 +28,7 @@ object AppViewModelProvider {
                 apiKeyStore = container.apiKeyStore,
                 settingsStore = container.settingsStore,
                 locationSource = container.locationSource,
+                placeDirectory = container.placeDirectory,
             )
         }
         initializer {

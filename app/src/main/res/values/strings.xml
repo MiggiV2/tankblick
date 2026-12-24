@@ -42,6 +42,13 @@
     <string name="favorite_remove">Remove from favourites</string>
     <string name="nearby_empty_title">No stations yet</string>
     <string name="nearby_empty_body">Start a search to see prices near you. Tankblick only fetches data when you ask it to — never in the background.</string>
+    <string name="nearby_place_label">Postcode or place</string>
+    <string name="nearby_place_clear">Clear</string>
+    <string name="nearby_place_none">No place found</string>
+    <string name="nearby_place_active">Around %1$s</string>
+    <string name="nearby_place_own_location">My location</string>
+    <string name="attribution_places">Postcodes: GeoNames, CC BY 4.0</string>
+    <string name="settings_open_geonames">GeoNames</string>
 
     <!-- Tabs and navigation -->
     <string name="tab_nearby">Nearby</string>
@@ -92,7 +99,7 @@
     <string name="settings_api_key_build">Shipped with this version of the app. You can enter your own key, which then takes precedence.</string>
     <string name="settings_about">About Tankblick</string>
     <string name="settings_privacy_title">Privacy</string>
-    <string name="settings_privacy_body">Tankblick talks to exactly one server: creativecommons.tankerkoenig.de. No account, no tracking, no analytics, no ads.\n\nYour location leaves the device only as a coordinate pair in a search you started yourself — never in the background. The API key is encrypted in the Android Keystore and excluded from backups. Favourites, settings and prices stay local; price history is deleted after 30 days.</string>
+    <string name="settings_privacy_body">Tankblick talks to exactly one server: creativecommons.tankerkoenig.de. No account, no tracking, no analytics, no ads.\n\nYour location leaves the device only as a coordinate pair in a search you started yourself — never in the background. Searching by postcode or place runs offline on the device. The API key is encrypted in the Android Keystore and excluded from backups. Favourites, settings and prices stay local; price history is deleted after 30 days.</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_licence">Tankblick is licensed under the GPL-3.0-or-later.</string>
     <string name="settings_open_tankerkoenig">Tankerkönig</string>

@@ -28,6 +28,14 @@ E5, E10 und Diesel aus der [Tankerkönig-API](https://creativecommons.tankerkoen
   Liste mit Preis, Entfernung und Öffnungsstatus, Filter-Chips für E5/E10/
   Diesel, Sortierung nach Preis oder Entfernung. Sortierung und Filterwechsel
   passieren lokal — dafür ist kein neuer Request nötig.
+- **Suche nach PLZ oder Ort:** statt um den eigenen Standort auch im Umkreis
+  einer Postleitzahl oder eines Orts suchen („Umkreis von 10407 Berlin“). Die
+  Vorschläge kommen aus einer mitgelieferten Tabelle (GeoNames) und kosten
+  keinen Request; erst die Auswahl startet eine Umkreissuche. Solange ein Ort
+  gewählt ist, fragt die App den Gerätestandort gar nicht ab. „Eigener
+  Standort“ kehrt zur normalen Suche zurück. Ein neuer Ort gilt erst, wenn
+  die Suche dort geklappt hat; bremst das Rate-Limit sie aus, bleibt die
+  Eingabe für den nächsten Versuch stehen.
 - **Favoriten:** eigener Tab, in einer einzigen Anfrage aktualisiert (der
   Client bündelt Stations-IDs in Zehnerpaketen, wie von der API verlangt).
 - **Detailansicht:** Adresse, alle drei Preise, Öffnungszeiten laut API,
@@ -59,6 +67,7 @@ E5, E10 und Diesel aus der [Tankerkönig-API](https://creativecommons.tankerkoen
 | Was | Wohin |
 |---|---|
 | Dein Standort | Verlässt das Gerät nur als Koordinatenpaar im Request an Tankerkönig, und nur wenn du eine Umkreissuche startest. |
+| Gesuchte PLZ / Ort | Die Suche läuft offline in der mitgelieferten Tabelle. An Tankerkönig gehen nur die Koordinaten des gewählten Orts; der Ort selbst bleibt lokal in den Einstellungen (DataStore). |
 | Dein API-Key | Bleibt auf dem Gerät. AES-256-GCM-verschlüsselt mit einem nicht exportierbaren Schlüssel aus dem Android Keystore. Vom Cloud-Backup und der Geräteübertragung ausgenommen. |
 | Favoriten, Einstellungen, Preis-Cache | Ausschließlich lokal (Room/DataStore). |
 | Zeitstempel der letzten Anfrage | Ausschließlich lokal (SharedPreferences `rate_limits`), damit das Rate-Limit einen Neustart übersteht. |
@@ -177,3 +186,12 @@ Tankblick steht unter der [GPL-3.0-or-later](LICENSE).
 Preisdaten: **Tankerkönig / MTS-K**, lizenziert unter
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) —
 <https://creativecommons.tankerkoenig.de/>
+
+Postleitzahlen und Ortskoordinaten: **[GeoNames](https://www.geonames.org/)**,
+lizenziert unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) —
+<https://download.geonames.org/export/zip/>. Die Tabelle
+`app/src/main/assets/places/postcodes_de.tsv` ist daraus abgeleitet: auf PLZ,
+Ortsname und Koordinaten reduziert, doppelte Einträge entfernt, sortiert. Sie
+wird mit `scripts/places-from-geonames.py DE.zip app/src/main/assets/places/postcodes_de.tsv`
+erzeugt; der Kopf der Datei nennt Quelle, Lizenz und die SHA-256 des
+verwendeten Downloads.

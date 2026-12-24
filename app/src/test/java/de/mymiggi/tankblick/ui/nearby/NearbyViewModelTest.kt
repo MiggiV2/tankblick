@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import de.mymiggi.tankblick.MainDispatcherRule
+import de.mymiggi.tankblick.data.places.PlaceDirectory
 import de.mymiggi.tankblick.data.prefs.ApiKeyStore
 import de.mymiggi.tankblick.data.prefs.FakeSecretCipher
 import de.mymiggi.tankblick.data.prefs.SettingsStore
@@ -11,6 +12,7 @@ import de.mymiggi.tankblick.data.remote.ApiResult
 import de.mymiggi.tankblick.data.repo.FakeStationRepository
 import de.mymiggi.tankblick.domain.ApiKey
 import de.mymiggi.tankblick.domain.FuelType
+import de.mymiggi.tankblick.domain.Place
 import de.mymiggi.tankblick.domain.Prices
 import de.mymiggi.tankblick.domain.SortMode
 import de.mymiggi.tankblick.domain.Station
@@ -81,6 +83,27 @@ class NearbyViewModelTest {
     private suspend fun TestScope.viewModel(withKey: Boolean = true): NearbyViewModel {
         if (withKey) apiKeyStore.save(ApiKey.parse("d4f1a2b3-1111-4222-8333-abcdefabcdef")!!)
         return NearbyViewModel(repository, apiKeyStore, settingsStore, locationSource).also { vm ->
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                vm.uiState.collect {}
+            }
+        }
+    }
+
+    private val munich = Place("80331", "München", 48.1372, 11.5755)
+    private val dresden = Place("01067", "Dresden", 51.0577, 13.7168)
+
+    private suspend fun TestScope.placeViewModel(): NearbyViewModel {
+        apiKeyStore.save(ApiKey.parse("d4f1a2b3-1111-4222-8333-abcdefabcdef")!!)
+        return NearbyViewModel(
+            stationRepository = repository,
+            apiKeyStore = apiKeyStore,
+            settingsStore = settingsStore,
+            locationSource = locationSource,
+            placeDirectory = object : PlaceDirectory {
+                override suspend fun search(query: String) =
+                    listOf(munich, dresden).filter { it.label.contains(query, ignoreCase = true) }
+            },
+        ).also { vm ->
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
                 vm.uiState.collect {}
             }
@@ -405,5 +428,148 @@ class NearbyViewModelTest {
         viewModel.toggleFavorite("a")
 
         assertTrue(viewModel.uiState.value.stations.single().isFavorite)
+    }
+
+    @Test
+    fun `typing a place costs neither a request nor a position`() = runTest {
+        val viewModel = placeViewModel()
+
+        viewModel.setPlaceQuery("Mün")
+
+        val state = viewModel.uiState.first { it.placeSuggestions.isNotEmpty() }
+        assertEquals("Mün", state.placeQuery)
+        assertEquals(listOf(munich), state.placeSuggestions)
+        assertTrue(repository.nearbyRequests.isEmpty())
+    }
+
+    @Test
+    fun `clearing the query clears the suggestions`() = runTest {
+        val viewModel = placeViewModel()
+        viewModel.setPlaceQuery("Mün")
+        viewModel.uiState.first { it.placeSuggestions.isNotEmpty() }
+
+        viewModel.setPlaceQuery("")
+
+        val state = viewModel.uiState.first { it.placeSuggestions.isEmpty() }
+        assertEquals("", state.placeQuery)
+    }
+
+    @Test
+    fun `picking a place searches around it without asking the device`() = runTest {
+        // Would end up as a permission message if the device were asked.
+        locationSource.result = LocationResult.PermissionMissing
+        repository.nearbyResult = ApiResult.Success(3)
+        val viewModel = placeViewModel()
+        viewModel.setPlaceQuery("Mün")
+
+        viewModel.selectPlace(munich)
+
+        val state = viewModel.uiState.first { it.searchPlace == munich }
+        assertEquals("", state.placeQuery)
+        assertTrue(state.placeSuggestions.isEmpty())
+        val request = repository.nearbyRequests.single()
+        assertEquals(munich.latitude, request.latitude, 1e-9)
+        assertEquals(munich.longitude, request.longitude, 1e-9)
+        assertNull(state.message)
+    }
+
+    @Test
+    fun `the search place survives a new screen`() = runTest {
+        settingsStore.setSearchPlace(munich)
+
+        val state = placeViewModel().uiState.first { it.searchPlace != null }
+
+        assertEquals(munich, state.searchPlace)
+    }
+
+    @Test
+    fun `going back to the own position searches there again`() = runTest {
+        locationSource.result = LocationResult.Available(52.52, 13.44)
+        val viewModel = placeViewModel()
+        viewModel.selectPlace(munich)
+        viewModel.uiState.first { it.searchPlace == munich }
+
+        viewModel.useOwnLocation()
+
+        viewModel.uiState.first { it.searchPlace == null }
+        val request = repository.nearbyRequests.last()
+        assertEquals(52.52, request.latitude, 1e-9)
+        assertEquals(13.44, request.longitude, 1e-9)
+        assertEquals(2, repository.nearbyRequests.size)
+    }
+
+    @Test
+    fun `a set place is searched around on every refresh`() = runTest {
+        settingsStore.setSearchPlace(munich)
+        locationSource.result = LocationResult.PermissionMissing
+        repository.nearbyResult = ApiResult.Success(3)
+        val viewModel = placeViewModel()
+
+        viewModel.refresh()
+
+        val request = repository.nearbyRequests.single()
+        assertEquals(munich.latitude, request.latitude, 1e-9)
+        assertNull(viewModel.uiState.value.message)
+    }
+
+    /** The list is still the old one, so the heading must be too - and the input stays for a retry. */
+    @Test
+    fun `a rate-limited place search keeps the input and the old place`() = runTest {
+        settingsStore.setSearchPlace(dresden)
+        repository.nearbyResult = ApiResult.RateLimited(42)
+        val viewModel = placeViewModel()
+        viewModel.setPlaceQuery("Mün")
+        viewModel.uiState.first { it.placeSuggestions.isNotEmpty() }
+
+        viewModel.selectPlace(munich)
+
+        val state = viewModel.uiState.value
+        assertEquals(NearbyMessage.RateLimited(42), state.message)
+        assertEquals(dresden, state.searchPlace)
+        assertEquals("Mün", state.placeQuery)
+        assertEquals(listOf(munich), state.placeSuggestions)
+        assertEquals(dresden, settingsStore.settings.first().searchPlace)
+    }
+
+    @Test
+    fun `picking the place again after the wait goes through`() = runTest {
+        repository.nearbyResult = ApiResult.RateLimited(42)
+        val viewModel = placeViewModel()
+        viewModel.setPlaceQuery("Mün")
+        viewModel.uiState.first { it.placeSuggestions.isNotEmpty() }
+        viewModel.selectPlace(munich)
+
+        repository.nearbyResult = ApiResult.Success(3)
+        viewModel.selectPlace(munich)
+
+        val state = viewModel.uiState.first { it.searchPlace == munich }
+        assertEquals("", state.placeQuery)
+        assertNull(state.message)
+    }
+
+    @Test
+    fun `a rate-limited switch to the own position keeps the place`() = runTest {
+        settingsStore.setSearchPlace(munich)
+        repository.nearbyResult = ApiResult.RateLimited(42)
+        val viewModel = placeViewModel()
+
+        viewModel.useOwnLocation()
+
+        assertEquals(munich, viewModel.uiState.value.searchPlace)
+        assertEquals(NearbyMessage.RateLimited(42), viewModel.uiState.value.message)
+    }
+
+    /** Granting the permission retries with refresh(); that must look around the user, not the old place. */
+    @Test
+    fun `going back to the own position without permission still drops the place`() = runTest {
+        settingsStore.setSearchPlace(munich)
+        locationSource.result = LocationResult.PermissionMissing
+        val viewModel = placeViewModel()
+
+        viewModel.useOwnLocation()
+
+        val state = viewModel.uiState.first { it.searchPlace == null }
+        assertEquals(NearbyMessage.NeedsLocationPermission, state.message)
+        assertTrue(repository.nearbyRequests.isEmpty())
     }
 }

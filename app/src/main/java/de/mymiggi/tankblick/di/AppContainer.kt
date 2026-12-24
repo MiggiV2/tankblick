@@ -2,6 +2,8 @@ package de.mymiggi.tankblick.di
 
 import android.content.Context
 import de.mymiggi.tankblick.BuildConfig
+import de.mymiggi.tankblick.data.places.AssetPlaceDirectory
+import de.mymiggi.tankblick.data.places.PlaceDirectory
 import de.mymiggi.tankblick.data.prefs.AndroidKeystoreCipher
 import de.mymiggi.tankblick.data.prefs.ApiKeyStore
 import de.mymiggi.tankblick.data.prefs.PrefsRateLimiterStore
@@ -116,6 +118,8 @@ class AppContainer(context: Context) {
     val startupTasks: StartupTasks by lazy { StartupTasks(stationRepository) }
 
     val locationSource: LocationSource by lazy { LocationManagerSource(appContext) }
+
+    val placeDirectory: PlaceDirectory by lazy { AssetPlaceDirectory(appContext) }
 
     val navAppLauncher: NavAppLauncher by lazy { NavAppLauncher(appContext) }
 }

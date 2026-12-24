@@ -2,12 +2,14 @@ package de.mymiggi.tankblick.data.prefs
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import de.mymiggi.tankblick.domain.ColorSchemePreference
 import de.mymiggi.tankblick.domain.DarkModePreference
 import de.mymiggi.tankblick.domain.FuelType
+import de.mymiggi.tankblick.domain.Place
 import de.mymiggi.tankblick.domain.SortMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -21,6 +23,12 @@ data class Settings(
     val navAppPackage: String? = null,
     val darkMode: DarkModePreference = DarkModePreference.SYSTEM,
     val colorScheme: ColorSchemePreference = ColorSchemePreference.DYNAMIC,
+    /**
+     * Where the nearby search looks instead of the user's position; `null`
+     * means "where I am". Kept across restarts, because the cached list on
+     * screen was fetched around it.
+     */
+    val searchPlace: Place? = null,
 ) {
     companion object {
         const val DEFAULT_RADIUS_KM = 5
@@ -45,6 +53,7 @@ class SettingsStore(
             navAppPackage = prefs[NAV_APP_PACKAGE],
             darkMode = prefs[DARK_MODE].toDarkMode(),
             colorScheme = ColorSchemePreference.fromName(prefs[COLOR_SCHEME]),
+            searchPlace = prefs.searchPlace(),
         )
     }
 
@@ -74,6 +83,31 @@ class SettingsStore(
         }
     }
 
+    suspend fun setSearchPlace(place: Place?) {
+        dataStore.edit {
+            if (place == null) {
+                it.remove(PLACE_POST_CODE)
+                it.remove(PLACE_NAME)
+                it.remove(PLACE_LATITUDE)
+                it.remove(PLACE_LONGITUDE)
+            } else {
+                it[PLACE_POST_CODE] = place.postCode
+                it[PLACE_NAME] = place.name
+                it[PLACE_LATITUDE] = place.latitude
+                it[PLACE_LONGITUDE] = place.longitude
+            }
+        }
+    }
+
+    /** All four fields or none: a half-written place is treated as no place. */
+    private fun Preferences.searchPlace(): Place? {
+        val postCode = this[PLACE_POST_CODE] ?: return null
+        val name = this[PLACE_NAME] ?: return null
+        val latitude = this[PLACE_LATITUDE] ?: return null
+        val longitude = this[PLACE_LONGITUDE] ?: return null
+        return Place(postCode, name, latitude, longitude)
+    }
+
     private fun Int.clampRadius(): Int =
         coerceIn(Settings.MIN_RADIUS_KM, Settings.MAX_RADIUS_KM)
 
@@ -93,5 +127,9 @@ class SettingsStore(
         val NAV_APP_PACKAGE = stringPreferencesKey("nav_app_package")
         val DARK_MODE = stringPreferencesKey("dark_mode")
         val COLOR_SCHEME = stringPreferencesKey("color_scheme")
+        val PLACE_POST_CODE = stringPreferencesKey("search_place_post_code")
+        val PLACE_NAME = stringPreferencesKey("search_place_name")
+        val PLACE_LATITUDE = doublePreferencesKey("search_place_latitude")
+        val PLACE_LONGITUDE = doublePreferencesKey("search_place_longitude")
     }
 }

@@ -37,6 +37,13 @@
     <string name="favorite_remove">Aus Favoriten entfernen</string>
     <string name="nearby_empty_title">Noch keine Tankstellen</string>
     <string name="nearby_empty_body">Starte eine Umkreissuche, um Preise in deiner Nähe zu sehen. Tankblick fragt nur dann Daten ab — nie im Hintergrund.</string>
+    <string name="nearby_place_label">PLZ oder Ort</string>
+    <string name="nearby_place_clear">Eingabe löschen</string>
+    <string name="nearby_place_none">Kein Ort gefunden</string>
+    <string name="nearby_place_active">Umkreis von %1$s</string>
+    <string name="nearby_place_own_location">Eigener Standort</string>
+    <string name="attribution_places">Postleitzahlen: GeoNames, CC BY 4.0</string>
+    <string name="settings_open_geonames">GeoNames</string>
 
     <!-- Tabs and navigation -->
     <string name="tab_nearby">In der Nähe</string>
@@ -89,7 +96,7 @@
     <string name="settings_privacy_title">Datenschutz</string>
     <string name="settings_privacy_body">Tankblick spricht mit genau einem Server: creativecommons.tankerkoenig.de. Kein Konto, kein Tracking, keine Analytics, keine Werbung.
 
-Dein Standort verlässt das Gerät nur als Koordinatenpaar in einer Umkreissuche, die du selbst auslöst — nie im Hintergrund. Der API-Key liegt verschlüsselt im Android-Keystore und ist vom Backup ausgenommen. Favoriten, Einstellungen und Preise bleiben lokal; Preisverlauf wird nach 30 Tagen gelöscht.</string>
+Dein Standort verlässt das Gerät nur als Koordinatenpaar in einer Umkreissuche, die du selbst auslöst — nie im Hintergrund. Die Suche nach PLZ oder Ort läuft offline auf dem Gerät. Der API-Key liegt verschlüsselt im Android-Keystore und ist vom Backup ausgenommen. Favoriten, Einstellungen und Preise bleiben lokal; Preisverlauf wird nach 30 Tagen gelöscht.</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_licence">Tankblick steht unter der GPL-3.0-or-later.</string>
     <string name="settings_open_tankerkoenig">Tankerkönig</string>
