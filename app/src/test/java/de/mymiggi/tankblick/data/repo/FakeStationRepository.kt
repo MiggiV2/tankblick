@@ -68,5 +68,15 @@ class FakeStationRepository : StationRepository {
         }
     }
 
+    /** Every order a test asked for, oldest first. */
+    val reorderRequests = mutableListOf<List<String>>()
+
+    override suspend fun reorderFavorites(stationIds: List<String>) {
+        reorderRequests += stationIds
+        val byId = favorites.value.associateBy { it.id }
+        val ordered = stationIds.mapNotNull { byId[it] }
+        favorites.value = ordered + favorites.value.filter { it.id !in stationIds }
+    }
+
     override suspend fun purgeOldSnapshots(retentionDays: Int): Int = 0
 }

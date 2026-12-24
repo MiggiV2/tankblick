@@ -1,5 +1,6 @@
 package de.mymiggi.tankblick.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -53,6 +54,11 @@ data class FavoriteEntity(
     /** User-chosen name such as "Zuhause"; `null` keeps the station's own. */
     val label: String? = null,
     val createdAt: Long,
+    /**
+     * Place in the favourites list, lowest first, as the user arranged it.
+     * New favourites go to the end.
+     */
+    @ColumnInfo(defaultValue = "0") val position: Int = 0,
 )
 
 /**

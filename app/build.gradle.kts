@@ -92,6 +92,12 @@ android {
         }
     }
 
+    // The exported Room schemas, so MigrationTest can build each old version
+    // of the database and migrate it forward.
+    sourceSets {
+        getByName("androidTest").assets.directories.add("$projectDir/schemas")
+    }
+
     /**
      * Signing is opt-in through an untracked keystore.properties.
      *

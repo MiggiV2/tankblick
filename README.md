@@ -30,6 +30,9 @@ E5, E10 und Diesel aus der [Tankerkönig-API](https://creativecommons.tankerkoen
   passieren lokal — dafür ist kein neuer Request nötig.
 - **Favoriten:** eigener Tab, in einer einzigen Anfrage aktualisiert (der
   Client bündelt Stations-IDs in Zehnerpaketen, wie von der API verlangt).
+  Die Reihenfolge legst du selbst fest: Eintrag gedrückt halten und ziehen,
+  mit Screenreader über die Aktionen „Nach oben/unten verschieben“. Die
+  Reihenfolge bleibt lokal gespeichert.
 - **Detailansicht:** Adresse, alle drei Preise, Öffnungszeiten laut API,
   Favoriten-Umschalter mit eigenem Label, Navigations-Button.
 - **Navigation** über einen einfachen `geo:`-Intent — entweder die in den

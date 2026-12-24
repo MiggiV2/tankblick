@@ -174,6 +174,7 @@ private fun MainScaffold(
                     uiState = favoritesUiState,
                     onRefresh = favoritesViewModel::refresh,
                     onToggleFavorite = favoritesViewModel::toggleFavorite,
+                    onReorder = favoritesViewModel::reorderFavorites,
                     onStationClick = { navController.navigate(DetailRoute(it)) },
                     onDismissMessage = favoritesViewModel::dismissMessage,
                 )

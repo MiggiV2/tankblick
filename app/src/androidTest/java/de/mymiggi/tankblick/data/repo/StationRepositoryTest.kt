@@ -166,6 +166,55 @@ class StationRepositoryTest {
         assertTrue(repo.observeFavorites().first().isEmpty())
     }
 
+    @Test
+    fun favoritesKeepTheOrderTheyWereAddedIn() = runTest {
+        val repo = repository(listBody(station("a"), station("b"), station("c")))
+        repo.refreshNearby(key, 52.5, 13.4, 5)
+
+        repo.toggleFavorite("b")
+        repo.toggleFavorite("c")
+        repo.toggleFavorite("a")
+
+        assertEquals(listOf("b", "c", "a"), repo.observeFavorites().first().map { it.id })
+    }
+
+    @Test
+    fun reorderingFavoritesChangesTheOrder() = runTest {
+        val repo = repository(listBody(station("a"), station("b"), station("c")))
+        repo.refreshNearby(key, 52.5, 13.4, 5)
+        listOf("a", "b", "c").forEach { repo.toggleFavorite(it) }
+
+        repo.reorderFavorites(listOf("c", "a", "b"))
+
+        assertEquals(listOf("c", "a", "b"), repo.observeFavorites().first().map { it.id })
+    }
+
+    /** The price refresh asks for favourites in their order; it must see the new one. */
+    @Test
+    fun aReorderedFavoriteListIsRefreshedInItsNewOrder() = runTest {
+        val repo = repository(listBody(station("a"), station("b")))
+        repo.refreshNearby(key, 52.5, 13.4, 5)
+        repo.toggleFavorite("a")
+        repo.toggleFavorite("b")
+
+        repo.reorderFavorites(listOf("b", "a"))
+
+        assertEquals(listOf("b", "a"), dao.favoriteIds())
+    }
+
+    @Test
+    fun aNewFavoriteGoesToTheEndOfAReorderedList() = runTest {
+        val repo = repository(listBody(station("a"), station("b"), station("c")))
+        repo.refreshNearby(key, 52.5, 13.4, 5)
+        repo.toggleFavorite("a")
+        repo.toggleFavorite("b")
+        repo.reorderFavorites(listOf("b", "a"))
+
+        repo.toggleFavorite("c")
+
+        assertEquals(listOf("b", "a", "c"), repo.observeFavorites().first().map { it.id })
+    }
+
     /** A favourite in another city must not vanish because it was not in the last search. */
     @Test
     fun favoritesSurviveASearchSomewhereElse() = runTest {

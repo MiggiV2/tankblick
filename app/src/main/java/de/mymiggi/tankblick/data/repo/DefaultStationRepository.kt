@@ -126,9 +126,19 @@ class DefaultStationRepository(
             dao.deleteOrphanedStations()
             false
         } else {
-            dao.insertFavorite(FavoriteEntity(stationId = stationId, createdAt = now()))
+            dao.insertFavorite(
+                FavoriteEntity(
+                    stationId = stationId,
+                    createdAt = now(),
+                    position = dao.nextFavoritePosition(),
+                ),
+            )
             true
         }
+    }
+
+    override suspend fun reorderFavorites(stationIds: List<String>) {
+        dao.reorderFavorites(stationIds)
     }
 
     override suspend fun setFavoriteLabel(stationId: String, label: String?) {
