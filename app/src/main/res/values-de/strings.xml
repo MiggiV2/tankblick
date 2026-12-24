@@ -142,6 +142,11 @@ Dein Standort verlässt das Gerät nur als Koordinatenpaar in einer Umkreissuche
     <string name="car_title_favorites">Favoriten · %1$s</string>
     <string name="car_action_refresh">Aktualisieren</string>
     <string name="car_action_favorites">Favoriten</string>
+    <string name="car_action_more">Mehr</string>
+    <string name="car_title_options">Optionen</string>
+    <string name="car_option_sort">Sortieren nach</string>
+    <string name="car_sort_price">Preis</string>
+    <string name="car_sort_distance">Entfernung</string>
     <string name="car_empty_nearby">Noch keine Preise. Tippe auf Aktualisieren.</string>
     <string name="car_empty_favorites">Noch keine Favoriten. Lege sie auf dem Handy an.</string>
     <string name="car_closed">geschlossen</string>

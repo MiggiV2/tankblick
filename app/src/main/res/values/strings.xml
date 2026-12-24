@@ -145,6 +145,11 @@
     <string name="car_title_favorites">Favorites · %1$s</string>
     <string name="car_action_refresh">Refresh</string>
     <string name="car_action_favorites">Favorites</string>
+    <string name="car_action_more">More</string>
+    <string name="car_title_options">Options</string>
+    <string name="car_option_sort">Sort by</string>
+    <string name="car_sort_price">Price</string>
+    <string name="car_sort_distance">Distance</string>
     <string name="car_empty_nearby">No prices yet. Tap Refresh.</string>
     <string name="car_empty_favorites">No favorites yet. Add them on your phone.</string>
     <string name="car_closed">closed</string>

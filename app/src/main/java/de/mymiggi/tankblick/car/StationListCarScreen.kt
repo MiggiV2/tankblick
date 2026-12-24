@@ -131,10 +131,8 @@ class StationListCarScreen(
         if (mode == CarListMode.NEARBY) {
             strip.addAction(
                 Action.Builder()
-                    .setTitle(carContext.getString(R.string.car_action_favorites))
-                    .setOnClickListener {
-                        screenManager.push(StationListCarScreen(carContext, CarListMode.FAVORITES))
-                    }
+                    .setTitle(carContext.getString(R.string.car_action_more))
+                    .setOnClickListener { screenManager.push(OptionsCarScreen(carContext)) }
                     .build(),
             )
         }

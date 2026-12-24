@@ -54,7 +54,8 @@ E5, E10 und Diesel aus der [Tankerkönig-API](https://creativecommons.tankerkoen
   das Auto selbst zeichnet. Es gibt also keine eigene Kartenbibliothek. Das Auto
   nutzt denselben Cache, dieselben Einstellungen und dasselbe Rate-Limit wie das
   Handy und fragt ebenfalls nur auf Tastendruck neu ab. Antippen einer
-  Tankstelle startet die Navigation in der Navi-App des Autos. Details unter
+  Tankstelle startet die Navigation in der Navi-App des Autos. Favoriten und
+  die Sortierung (Preis/Entfernung) liegen unter „Mehr“. Details unter
   [Android Auto](#android-auto).
 - Englisch ist die Standard-Locale (`values/`), Deutsch liegt in `values-de/`.
   Ein Gerät mit einer nicht unterstützten Sprache bekommt damit Englisch statt
