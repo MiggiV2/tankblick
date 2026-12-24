@@ -1,7 +1,6 @@
 package de.mymiggi.tankblick.data.prefs
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import de.mymiggi.tankblick.domain.ColorSchemePreference
@@ -9,41 +8,23 @@ import de.mymiggi.tankblick.domain.DarkModePreference
 import de.mymiggi.tankblick.domain.FuelType
 import de.mymiggi.tankblick.domain.SortMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsStoreTest {
 
-    @get:Rule
-    val tempFolder = TemporaryFolder()
-
-    private lateinit var scope: TestScope
     private lateinit var dataStore: DataStore<Preferences>
     private lateinit var store: SettingsStore
 
     @Before
     fun setUp() {
-        scope = TestScope(UnconfinedTestDispatcher())
-        dataStore = PreferenceDataStoreFactory.create(scope = scope) {
-            tempFolder.newFile("settings.preferences_pb")
-        }
+        dataStore = InMemoryDataStore()
         store = SettingsStore(dataStore)
-    }
-
-    @After
-    fun tearDown() {
-        scope.cancel()
     }
 
     @Test
