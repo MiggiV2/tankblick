@@ -55,7 +55,8 @@ E5, E10 und Diesel aus der [Tankerkönig-API](https://creativecommons.tankerkoen
   nutzt denselben Cache, dieselben Einstellungen und dasselbe Rate-Limit wie das
   Handy und fragt ebenfalls nur auf Tastendruck neu ab. Antippen einer
   Tankstelle startet die Navigation in der Navi-App des Autos. Favoriten und
-  die Sortierung (Preis/Entfernung) liegen unter „Mehr“. Details unter
+  die Sortierung (Preis/Entfernung) liegen unter „Mehr“. Die Entfernung zu
+  den Favoriten rechnet das Handy aus der aktuellen Position selbst aus. Details unter
   [Android Auto](#android-auto).
 - Englisch ist die Standard-Locale (`values/`), Deutsch liegt in `values-de/`.
   Ein Gerät mit einer nicht unterstützten Sprache bekommt damit Englisch statt

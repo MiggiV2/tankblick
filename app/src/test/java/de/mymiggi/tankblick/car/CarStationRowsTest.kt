@@ -1,6 +1,7 @@
 package de.mymiggi.tankblick.car
 
 import de.mymiggi.tankblick.domain.FuelType
+import de.mymiggi.tankblick.domain.GeoPoint
 import de.mymiggi.tankblick.domain.Prices
 import de.mymiggi.tankblick.domain.Station
 import org.junit.Assert.assertEquals
@@ -41,7 +42,8 @@ class CarStationRowsTest {
         fuelType: FuelType = FuelType.E10,
         mode: CarListMode = CarListMode.NEARBY,
         limit: Int = 6,
-    ) = carStationRows(stations.toList(), fuelType, mode, limit)
+        position: GeoPoint? = null,
+    ) = carStationRows(stations.toList(), fuelType, mode, limit, position)
 
     @Test
     fun `shows the price of the selected fuel the way german pumps write it`() {
@@ -144,5 +146,51 @@ class CarStationRowsTest {
     @Test
     fun `one nearby row without a distance keeps the list off the map`() {
         assertFalse(rows(station("a"), station("b", distanceKm = null)).fitsOnMap())
+    }
+
+    /** The station is at 52.5, 13.4; 0.01 degrees north is about 1.1 km away. */
+    @Test
+    fun `adds the distance from the current position to a favourite's name`() {
+        val row = rows(
+            station("a", brand = "ARAL"),
+            mode = CarListMode.FAVORITES,
+            position = GeoPoint(52.51, 13.4),
+        ).single()
+
+        assertEquals("ARAL (1,1 km)", row.title)
+    }
+
+    @Test
+    fun `puts the distance after the label the user gave the favourite`() {
+        val row = rows(
+            station("a", favoriteLabel = "Zuhause"),
+            mode = CarListMode.FAVORITES,
+            position = GeoPoint(52.5, 13.4),
+        ).single()
+
+        assertEquals("Zuhause (0 m)", row.title)
+    }
+
+    @Test
+    fun `shows just the name of a favourite when the position is unknown`() {
+        val row = rows(station("a", brand = "ARAL"), mode = CarListMode.FAVORITES).single()
+
+        assertEquals("ARAL", row.title)
+    }
+
+    /** The nearby list shows the distance from the search in the text already. */
+    @Test
+    fun `leaves the nearby titles alone`() {
+        val row = rows(station("a", brand = "ARAL"), position = GeoPoint(52.51, 13.4)).single()
+
+        assertEquals("ARAL", row.title)
+    }
+
+    /** Still no map for favourites: the distance is in the title, not a distance span. */
+    @Test
+    fun `a favourite with a known distance still stays off the map`() {
+        val rows = rows(station("a"), mode = CarListMode.FAVORITES, position = GeoPoint(52.5, 13.4))
+
+        assertFalse(rows.fitsOnMap())
     }
 }

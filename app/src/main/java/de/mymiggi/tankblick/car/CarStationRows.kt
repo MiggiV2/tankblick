@@ -1,8 +1,11 @@
 package de.mymiggi.tankblick.car
 
+import de.mymiggi.tankblick.domain.DistanceFormatter
 import de.mymiggi.tankblick.domain.FuelType
+import de.mymiggi.tankblick.domain.GeoPoint
 import de.mymiggi.tankblick.domain.PriceFormatter
 import de.mymiggi.tankblick.domain.Station
+import de.mymiggi.tankblick.domain.distanceKmTo
 
 /** Which list a car screen shows. */
 enum class CarListMode { NEARBY, FAVORITES }
@@ -42,19 +45,22 @@ sealed interface CarPrice {
  * so the two never disagree. [limit] is what the car host allows on screen;
  * a driver only sees the top of the list, which is why the order matters.
  *
- * Favourites show no distance: theirs is from whatever search last found
- * them, which says nothing about where the car is now.
+ * Favourites do not use their stored distance: it is from whatever search
+ * last found them, which says nothing about where the car is now. With a
+ * current [position] they get the distance from there in the title instead,
+ * "ARAL (2,3 km)"; without one, just the name.
  */
 fun carStationRows(
     stations: List<Station>,
     fuelType: FuelType,
     mode: CarListMode,
     limit: Int,
+    position: GeoPoint? = null,
 ): List<CarStationRow> =
     stations.take(limit.coerceAtLeast(0)).mapIndexed { index, station ->
         CarStationRow(
             stationId = station.id,
-            title = station.favoriteLabel?.takeIf { it.isNotBlank() } ?: station.displayName,
+            title = station.carTitle(mode, position),
             navigationName = station.displayName,
             price = station.carPrice(fuelType),
             distanceKm = station.distanceKm.takeIf { mode == CarListMode.NEARBY },
@@ -63,6 +69,13 @@ fun carStationRows(
             longitude = station.longitude,
         )
     }
+
+private fun Station.carTitle(mode: CarListMode, position: GeoPoint?): String {
+    val name = favoriteLabel?.takeIf { it.isNotBlank() } ?: displayName
+    if (mode != CarListMode.FAVORITES || position == null) return name
+    val km = position.distanceKmTo(GeoPoint(latitude, longitude))
+    return "$name (${DistanceFormatter.format(km)})"
+}
 
 private fun Station.carPrice(fuelType: FuelType): CarPrice {
     // A closed station's last price is not one anybody can pay right now.

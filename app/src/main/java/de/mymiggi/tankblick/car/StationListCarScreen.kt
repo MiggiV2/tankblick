@@ -30,13 +30,17 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import de.mymiggi.tankblick.R
 import de.mymiggi.tankblick.TankblickApplication
+import de.mymiggi.tankblick.data.repo.StationRefresher
 import de.mymiggi.tankblick.domain.FuelType
+import de.mymiggi.tankblick.domain.GeoPoint
 import de.mymiggi.tankblick.domain.Station
 import de.mymiggi.tankblick.domain.sortedFor
+import de.mymiggi.tankblick.location.LocationResult
 import de.mymiggi.tankblick.navapp.GeoUri
 import de.mymiggi.tankblick.ui.nearby.NearbyMessage
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Stations for either the nearby search or the favourites.
@@ -63,9 +67,15 @@ class StationListCarScreen(
     private var hasLoaded = false
     private var isRefreshing = false
 
+    /** Where the car is, for the favourites' distances. Null until known. */
+    private var position: GeoPoint? = null
+
     init {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // Each time the screen comes back, the car has likely moved.
+                if (mode == CarListMode.FAVORITES) launch { locate() }
+
                 val cached = when (mode) {
                     CarListMode.NEARBY -> container.stationRepository.observeNearby()
                     CarListMode.FAVORITES -> container.stationRepository.observeFavorites()
@@ -108,7 +118,7 @@ class StationListCarScreen(
             .setHeaderAction(headerAction)
             .setActionStrip(actionStrip())
         if (loading) return builder.setLoading(true).build()
-        val listRows = carStationRows(stations, fuelType, mode, limit(LIST))
+        val listRows = carStationRows(stations, fuelType, mode, limit(LIST), position)
         return builder.setSingleList(itemList(listRows, withPlaces = false)).build()
     }
 
@@ -200,11 +210,29 @@ class StationListCarScreen(
         lifecycleScope.launch {
             val message = when (mode) {
                 CarListMode.NEARBY -> container.stationRefresher.refreshNearby(container.locationSource)
-                CarListMode.FAVORITES -> container.stationRefresher.refreshFavorites()
+                CarListMode.FAVORITES -> {
+                    launch { locate() }
+                    container.stationRefresher.refreshFavorites()
+                }
             }
             isRefreshing = false
             invalidate()
             message?.let(::show)
+        }
+    }
+
+    /**
+     * One position fix for the favourites' distances. Stays on the device: no
+     * request goes out for it. Without permission or a fix the titles simply
+     * show no distance; the driver is not asked, since the list works without.
+     */
+    private suspend fun locate() {
+        val result = withTimeoutOrNull(StationRefresher.LOCATION_TIMEOUT_MILLIS) {
+            container.locationSource.currentLocation()
+        }
+        if (result is LocationResult.Available) {
+            position = GeoPoint(result.latitude, result.longitude)
+            invalidate()
         }
     }
 
