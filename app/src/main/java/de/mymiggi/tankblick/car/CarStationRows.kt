@@ -42,7 +42,8 @@ sealed interface CarPrice {
  * Turns the cached stations into what the car screen shows.
  *
  * The caller passes the stations already in the order the phone would use,
- * so the two never disagree. [limit] is what the car host allows on screen,
+ * so the two never disagree. Closed stations are left out of the nearby list.
+ * [limit] is what the car host allows on screen,
  * capped at [MAX_CAR_ROWS]; a driver only sees the top of the list, which is
  * why the order matters.
  *
@@ -69,18 +70,25 @@ fun carStationRows(
     limit: Int,
     position: GeoPoint? = null,
 ): List<CarStationRow> =
-    stations.take(limit.coerceIn(0, MAX_CAR_ROWS)).mapIndexed { index, station ->
-        CarStationRow(
-            stationId = station.id,
-            title = station.carTitle(mode, position),
-            navigationName = station.displayName,
-            price = station.carPrice(fuelType),
-            distanceKm = station.distanceKm.takeIf { mode == CarListMode.NEARBY },
-            markerLabel = (index + 1).toString(),
-            latitude = station.latitude,
-            longitude = station.longitude,
-        )
-    }
+    stations
+        // A closed station nearby is no use to a driver looking for fuel, and
+        // filtering before the cap keeps the list at up to 20 that are open.
+        // Favourites stay: the driver is after that one station, and "closed"
+        // is the answer.
+        .filter { mode == CarListMode.FAVORITES || it.isOpen }
+        .take(limit.coerceIn(0, MAX_CAR_ROWS))
+        .mapIndexed { index, station ->
+            CarStationRow(
+                stationId = station.id,
+                title = station.carTitle(mode, position),
+                navigationName = station.displayName,
+                price = station.carPrice(fuelType),
+                distanceKm = station.distanceKm.takeIf { mode == CarListMode.NEARBY },
+                markerLabel = (index + 1).toString(),
+                latitude = station.latitude,
+                longitude = station.longitude,
+            )
+        }
 
 private fun Station.carTitle(mode: CarListMode, position: GeoPoint?): String {
     val name = favoriteLabel?.takeIf { it.isNotBlank() } ?: displayName

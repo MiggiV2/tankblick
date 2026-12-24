@@ -55,7 +55,7 @@ class CarStationRowsTest {
     /** A closed station's last price is not one anybody can pay right now. */
     @Test
     fun `says closed instead of quoting a price`() {
-        val row = rows(station("a", isOpen = false)).single()
+        val row = rows(station("a", isOpen = false), mode = CarListMode.FAVORITES).single()
 
         assertEquals(CarPrice.Closed, row.price)
     }
@@ -68,6 +68,37 @@ class CarStationRowsTest {
     }
 
     /** The host decides how many places a driver may see; nothing beyond that is sent. */
+    @Test
+    fun `leaves closed stations out of the nearby list`() {
+        val rows = rows(station("a", isOpen = false), station("b"), station("c", isOpen = false))
+
+        assertEquals(listOf("b"), rows.map { it.stationId })
+        assertEquals("1", rows.single().markerLabel)
+    }
+
+    /** Filtering after the cap would show fewer stations than fit on screen. */
+    @Test
+    fun `fills the limit with open stations`() {
+        val rows = rows(
+            station("a", isOpen = false),
+            station("b"),
+            station("c", isOpen = false),
+            station("d"),
+            station("e"),
+            limit = 2,
+        )
+
+        assertEquals(listOf("b", "d"), rows.map { it.stationId })
+        assertEquals(listOf("1", "2"), rows.map { it.markerLabel })
+    }
+
+    @Test
+    fun `keeps closed favourites`() {
+        val rows = rows(station("a", isOpen = false), station("b"), mode = CarListMode.FAVORITES)
+
+        assertEquals(listOf("a", "b"), rows.map { it.stationId })
+    }
+
     /** A host that claims to take anything must not get a template too big to send. */
     @Test
     fun `never sends more rows than the cap, whatever the host allows`() {
